@@ -242,7 +242,15 @@ async function query(sql, params = []) {
 
   if (lower.includes('insert') && lower.includes('pricing_rules')) {
     const [carrier_name, carrier_code, increase_percent] = params;
-    store.data.pricing_rules.push({ id: store.data.pricing_rules.length + 1, carrier_name, carrier_code, increase_percent, active: 1 });
+    store.data.pricing_rules.push({
+      id: store.data.pricing_rules.length + 1,
+      carrier_name,
+      carrier_code,
+      increase_percent,
+      courier_increase_percent: 0,
+      courier_locked: 0,
+      active: 1
+    });
     store.save();
     return [];
   }
@@ -265,7 +273,18 @@ async function query(sql, params = []) {
     const identifier = params[params.length - 1];
     const r = store.data.pricing_rules.find(x => x.carrier_name === identifier || x.carrier_code === identifier || x.id === identifier);
     if (r) {
-      if (params.length >= 4) {
+      if (lower.includes('set courier_increase_percent =') && params.length === 3) {
+        const [courier_increase_percent, courier_locked] = params;
+        r.courier_increase_percent = Number(courier_increase_percent || 0);
+        r.courier_locked = courier_locked ? 1 : 0;
+      } else if (params.length >= 6) {
+        const [increase_percent, fixed_markup_pence, active, courier_increase_percent, courier_locked] = params;
+        r.increase_percent = Number(increase_percent || 0);
+        r.fixed_markup_pence = Number(fixed_markup_pence || 0);
+        r.active = active;
+        r.courier_increase_percent = Number(courier_increase_percent || 0);
+        r.courier_locked = courier_locked ? 1 : 0;
+      } else if (params.length >= 4) {
         const [increase_percent, fixed_markup_pence, active] = params;
         r.increase_percent = Number(increase_percent || 0);
         r.fixed_markup_pence = Number(fixed_markup_pence || 0);
@@ -390,6 +409,8 @@ async function initDb() {
         carrier_code TEXT,
         increase_percent REAL DEFAULT 0.0,
         fixed_markup_pence REAL DEFAULT 0.0,
+        courier_increase_percent REAL DEFAULT 0.0,
+        courier_locked INTEGER DEFAULT 0,
         active INTEGER DEFAULT 1
       );
       CREATE TABLE IF NOT EXISTS campaign_settings (
@@ -405,6 +426,8 @@ async function initDb() {
         created_at TEXT
       );
       ALTER TABLE pricing_rules ADD COLUMN IF NOT EXISTS fixed_markup_pence REAL DEFAULT 0.0;
+      ALTER TABLE pricing_rules ADD COLUMN IF NOT EXISTS courier_increase_percent REAL DEFAULT 0.0;
+      ALTER TABLE pricing_rules ADD COLUMN IF NOT EXISTS courier_locked INTEGER DEFAULT 0;
       ALTER TABLE customers ADD COLUMN IF NOT EXISTS last_pushed_at TEXT;
       ALTER TABLE customers ADD COLUMN IF NOT EXISTS last_pushed_status TEXT;
       ALTER TABLE customers ADD COLUMN IF NOT EXISTS is_new_customer INTEGER DEFAULT 0;

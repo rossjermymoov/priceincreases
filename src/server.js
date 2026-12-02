@@ -303,6 +303,11 @@ app.get('/api/rules', async (req, res) => {
     if (addedNew) {
       rules = await db.query('SELECT * FROM pricing_rules');
     }
+    rules = rules.map(r => ({
+      ...r,
+      courier_increase_percent: r.courier_increase_percent !== undefined && r.courier_increase_percent !== null ? Number(r.courier_increase_percent) : 0,
+      courier_locked: Number(r.courier_locked || 0) ? 1 : 0
+    }));
     rules.sort((a, b) => (a.carrier_name || '').localeCompare(b.carrier_name || ''));
 
     const cutoff = await db.query("SELECT value FROM campaign_settings WHERE key = 'cutoff_date'");
@@ -321,12 +326,14 @@ app.post('/api/rules', async (req, res) => {
     if (Array.isArray(rules)) {
       for (const r of rules) {
         const sql = db.dbDriver === 'postgres'
-          ? 'UPDATE pricing_rules SET increase_percent = $1, fixed_markup_pence = $2, active = $3 WHERE carrier_name = $4'
-          : 'UPDATE pricing_rules SET increase_percent = ?, fixed_markup_pence = ?, active = ? WHERE carrier_name = ?';
+          ? 'UPDATE pricing_rules SET increase_percent = $1, fixed_markup_pence = $2, active = $3, courier_increase_percent = $4, courier_locked = $5 WHERE carrier_name = $6'
+          : 'UPDATE pricing_rules SET increase_percent = ?, fixed_markup_pence = ?, active = ?, courier_increase_percent = ?, courier_locked = ? WHERE carrier_name = ?';
         await db.query(sql, [
           Number(r.increase_percent || 0),
           Math.round(Number(r.fixed_markup_pence || 0)),
           r.active ? 1 : 0,
+          Number(r.courier_increase_percent || 0),
+          r.courier_locked ? 1 : 0,
           r.carrier_name || r.carrier_code
         ]);
       }
@@ -338,6 +345,23 @@ app.post('/api/rules', async (req, res) => {
       await db.query(upsertSql, ['cutoff_date', cutoffDate]);
     }
     res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Lock/unlock or update a single courier's incoming cost increase immediately
+app.post('/api/rules/courier-cost', async (req, res) => {
+  try {
+    const { carrier_code, carrier_name, courier_increase_percent, courier_locked } = req.body;
+    const identifier = carrier_code || carrier_name;
+    const pct = parseFloat(courier_increase_percent) || 0;
+    const locked = courier_locked ? 1 : 0;
+    const sql = db.dbDriver === 'postgres'
+      ? 'UPDATE pricing_rules SET courier_increase_percent = $1, courier_locked = $2 WHERE carrier_code = $3 OR carrier_name = $3'
+      : 'UPDATE pricing_rules SET courier_increase_percent = ?, courier_locked = ? WHERE carrier_code = ?';
+    await db.query(sql, [pct, locked, identifier]);
+    res.json({ success: true, carrier: identifier, courier_increase_percent: pct, courier_locked: locked });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

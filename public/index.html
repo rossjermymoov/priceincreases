@@ -97,6 +97,22 @@
     .carrier-card.is-paused:hover {
       opacity: 0.82;
     }
+    .carrier-card.is-absorbing {
+      border-color: rgba(244, 63, 94, 0.55) !important;
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.18), 0 8px 22px -10px rgba(244, 63, 94, 0.35);
+    }
+    .stepper-locked {
+      opacity: 0.72;
+      background: rgba(245, 158, 11, 0.08) !important;
+      border-color: rgba(245, 158, 11, 0.35) !important;
+    }
+    .stepper-locked button {
+      pointer-events: none;
+      opacity: 0.3;
+    }
+    .stepper-locked input {
+      cursor: not-allowed;
+    }
     .carrier-logo-tile {
       width: 3rem;
       height: 3rem;
@@ -349,7 +365,7 @@
               <h2 class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Courier Price Increase Rules</h2>
               <span id="rules-summary-pill" class="text-[11px] font-semibold font-mono px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80">12 Carriers</span>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Configure individual percentage increases per carrier, toggle active scope, or apply a uniform adjustment across the network.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Lock in each courier's incoming cost increase, set the customer increase you want to pass on, and review your margin spread visually.</p>
           </div>
         </div>
         <div class="flex items-center gap-2.5 shrink-0">
@@ -369,14 +385,53 @@
         </div>
       </div>
 
+      <!-- Decision Overview Strip & Visual Bar Legend -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="rules-decision-strip">
+        <div class="px-3.5 py-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-800/90 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Courier Costs Locked</div>
+            <div id="kpi-locked-count" class="text-sm font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">0 / 11</div>
+          </div>
+          <span class="w-8 h-8 rounded-lg bg-amber-500/12 border border-amber-500/25 flex items-center justify-center text-amber-500">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+            </svg>
+          </span>
+        </div>
+
+        <div class="px-3.5 py-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-800/90 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Avg Courier Increase</div>
+            <div id="kpi-avg-courier" class="text-sm font-extrabold font-mono text-amber-600 dark:text-amber-400 mt-0.5">+0.0%</div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-xs shadow-amber-500/50"></span>
+        </div>
+
+        <div class="px-3.5 py-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-800/90 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Avg Customer Increase</div>
+            <div id="kpi-avg-customer" class="text-sm font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">+3.5%</div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-xs shadow-indigo-500/50"></span>
+        </div>
+
+        <div class="px-3.5 py-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-800/90 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Avg Net Spread</div>
+            <div id="kpi-avg-spread" class="text-sm font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">+3.5% margin</div>
+          </div>
+          <span id="kpi-spread-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-xs shadow-emerald-500/50"></span>
+        </div>
+      </div>
+
       <!-- Quick Global Percentage Toolbar -->
       <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-50/90 dark:bg-slate-900/60 rounded-2xl border border-slate-200/80 dark:border-slate-800/90 text-xs">
         <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-bold">
-            <svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <svg class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/>
             </svg>
-            <span>Quick Uniform Increase</span>
+            <span>Uniform Customer Increase</span>
           </div>
 
           <div class="flex items-center gap-1.5 bg-white dark:bg-slate-800/90 p-1 pl-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-xs focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition">
@@ -397,12 +452,23 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button onclick="resetRulesToDefaults()" class="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white px-3 py-1.5 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800 transition font-semibold">
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Compact visual bar legend -->
+          <div class="hidden xl:flex items-center gap-3 text-[11px] text-slate-400 dark:text-slate-500 pr-2 border-r border-slate-200 dark:border-slate-700/70">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Courier</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Margin +</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Absorbed −</span>
+          </div>
+
+          <button onclick="matchCustomerToCourierCosts()" title="Set each active carrier's Customer Increase equal to its Courier Increase" class="flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 hover:border-amber-400/60 transition font-semibold">
+            Match Courier Costs
+          </button>
+
+          <button onclick="resetRulesToDefaults()" class="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white px-2.5 py-1.5 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800 transition font-semibold">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182"/>
             </svg>
-            Reset Defaults
+            Reset
           </button>
         </div>
       </div>
@@ -1231,52 +1297,213 @@
       return { name: name || code, logo: null, accent: '#6366F1', tag: 'Carrier' };
     }
 
+    const LOCK_CLOSED_SVG = `<svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>`;
+    const LOCK_OPEN_SVG = `<svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 1 1 9 0v3.75M3.75 21.75h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H3.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>`;
+
     function updateRulesSummaryPill() {
       const pill = document.getElementById('rules-summary-pill');
-      if (!pill || !rulesData.length) return;
+      if (!rulesData.length) return;
       let activeCount = 0;
-      let sumPct = 0;
-      let prodCount = 0;
+      let sumCustomer = 0;
+      let sumCourier = 0;
+      let prodActiveCount = 0;
+      let prodTotalCount = 0;
+      let lockedCount = 0;
+
       rulesData.forEach(r => {
+        const isSandbox = (r.carrier_code || '').toUpperCase() === 'API TEST';
         const activeEl = document.getElementById('active-' + r.id);
         const numEl = document.getElementById('num-' + r.id);
+        const courierEl = document.getElementById('courier-' + r.id);
+        const lockEl = document.getElementById('courier-lock-val-' + r.id);
+
         const isActive = activeEl ? activeEl.checked : r.active !== 0;
-        const pct = numEl ? (parseFloat(numEl.value) || 0) : (r.increase_percent || 0);
+        const custPct = numEl ? (parseFloat(numEl.value) || 0) : Number(r.increase_percent || 0);
+        const courPct = courierEl ? (parseFloat(courierEl.value) || 0) : Number(r.courier_increase_percent || 0);
+        const isLocked = lockEl ? lockEl.value === '1' : Boolean(r.courier_locked);
+
         if (isActive) activeCount++;
-        if (r.carrier_code !== 'API TEST' && isActive) {
-          sumPct += pct;
-          prodCount++;
+        if (!isSandbox) {
+          prodTotalCount++;
+          if (isLocked) lockedCount++;
+          if (isActive) {
+            sumCustomer += custPct;
+            sumCourier += courPct;
+            prodActiveCount++;
+          }
         }
       });
-      const avg = prodCount > 0 ? (sumPct / prodCount).toFixed(1) : '0.0';
-      pill.textContent = `${activeCount}/${rulesData.length} Active · Avg +${avg}%`;
+
+      const avgCust = prodActiveCount > 0 ? sumCustomer / prodActiveCount : 0;
+      const avgCour = prodActiveCount > 0 ? sumCourier / prodActiveCount : 0;
+      const avgSpread = Math.round((avgCust - avgCour) * 10) / 10;
+
+      if (pill) {
+        pill.textContent = `${activeCount}/${rulesData.length} Active · Avg +${avgCust.toFixed(1)}%`;
+      }
+
+      const kpiLocked = document.getElementById('kpi-locked-count');
+      const kpiCourier = document.getElementById('kpi-avg-courier');
+      const kpiCustomer = document.getElementById('kpi-avg-customer');
+      const kpiSpread = document.getElementById('kpi-avg-spread');
+      const kpiSpreadDot = document.getElementById('kpi-spread-dot');
+
+      if (kpiLocked) kpiLocked.textContent = `${lockedCount} / ${prodTotalCount} locked`;
+      if (kpiCourier) kpiCourier.textContent = `+${avgCour.toFixed(1)}%`;
+      if (kpiCustomer) kpiCustomer.textContent = `+${avgCust.toFixed(1)}%`;
+      if (kpiSpread) {
+        if (avgSpread > 0) {
+          kpiSpread.textContent = `+${avgSpread.toFixed(1)}% margin`;
+          kpiSpread.className = 'text-sm font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5';
+          if (kpiSpreadDot) kpiSpreadDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-xs shadow-emerald-500/50';
+        } else if (avgSpread < 0) {
+          kpiSpread.textContent = `${avgSpread.toFixed(1)}% absorbed`;
+          kpiSpread.className = 'text-sm font-extrabold font-mono text-rose-600 dark:text-rose-400 mt-0.5';
+          if (kpiSpreadDot) kpiSpreadDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shadow-xs shadow-rose-500/50';
+        } else {
+          kpiSpread.textContent = '0.0% pass-through';
+          kpiSpread.className = 'text-sm font-extrabold font-mono text-sky-600 dark:text-sky-400 mt-0.5';
+          if (kpiSpreadDot) kpiSpreadDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-500 shadow-xs shadow-sky-500/50';
+        }
+      }
     }
 
     function syncRuleCardVisual(id, accent) {
       const card = document.getElementById('carrier-card-' + id);
       const numEl = document.getElementById('num-' + id);
+      const courierEl = document.getElementById('courier-' + id);
+      const lockValEl = document.getElementById('courier-lock-val-' + id);
+      const lockBtn = document.getElementById('courier-lock-btn-' + id);
+      const courierStepper = document.getElementById('courier-stepper-' + id);
       const activeEl = document.getElementById('active-' + id);
       const statusLabel = document.getElementById('status-label-' + id);
-      const bar = document.getElementById('bar-' + id);
       const topStrip = document.getElementById('accent-strip-' + id);
 
-      const isActive = activeEl ? activeEl.checked : true;
-      const pct = Math.max(0, Math.min(30, parseFloat(numEl?.value) || 0));
+      const barBase = document.getElementById('bar-base-' + id);
+      const barDelta = document.getElementById('bar-delta-' + id);
+      const spreadBadge = document.getElementById('spread-badge-' + id);
+      const spreadFlow = document.getElementById('spread-flow-' + id);
 
-      if (card) card.classList.toggle('is-paused', !isActive);
-      if (topStrip) topStrip.style.backgroundColor = isActive ? accent : '#475569';
+      const isActive = activeEl ? activeEl.checked : true;
+      const custPct = Math.max(0, Math.min(30, parseFloat(numEl?.value) || 0));
+      const courPct = Math.max(0, Math.min(30, parseFloat(courierEl?.value) || 0));
+      const isLocked = lockValEl ? lockValEl.value === '1' : false;
+      const spread = Math.round((custPct - courPct) * 10) / 10;
+
+      if (card) {
+        card.classList.toggle('is-paused', !isActive);
+        card.classList.toggle('is-absorbing', isActive && spread < 0);
+      }
+      if (topStrip) {
+        topStrip.style.backgroundColor = !isActive ? '#475569' : (spread < 0 ? '#f43f5e' : accent);
+      }
       if (statusLabel) {
         statusLabel.textContent = isActive ? 'Active' : 'Paused';
         statusLabel.className = isActive
           ? 'text-[11px] font-semibold text-emerald-600 dark:text-emerald-400'
           : 'text-[11px] font-semibold text-slate-400 dark:text-slate-500';
       }
-      if (bar) {
-        const widthPct = Math.min(100, (pct / 10) * 100);
-        bar.style.width = `${widthPct}%`;
-        bar.style.backgroundColor = !isActive ? '#64748b' : (pct === 0 ? '#64748b' : accent);
+
+      // Lock visuals
+      if (courierEl) courierEl.readOnly = isLocked;
+      if (courierStepper) courierStepper.classList.toggle('stepper-locked', isLocked);
+      if (lockBtn) {
+        if (isLocked) {
+          lockBtn.innerHTML = `${LOCK_CLOSED_SVG}<span>Locked</span>`;
+          lockBtn.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/35 hover:bg-amber-500/25 transition cursor-pointer';
+          lockBtn.title = 'Courier increase locked in — click to unlock and edit';
+        } else {
+          lockBtn.innerHTML = `${LOCK_OPEN_SVG}<span>Lock</span>`;
+          lockBtn.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300/70 dark:border-slate-700 hover:border-amber-400/60 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer';
+          lockBtn.title = 'Click to lock in this courier cost increase';
+        }
       }
+
+      // Visual Dual-Segment Spread Bar (0% – 10% reference scale)
+      const maxScale = Math.max(10, custPct, courPct);
+      if (barBase && barDelta) {
+        if (!isActive) {
+          barBase.style.width = `${(custPct / maxScale) * 100}%`;
+          barBase.style.backgroundColor = '#64748b';
+          barDelta.style.width = '0%';
+        } else if (spread > 0) {
+          // Amber = courier cost covered, Emerald = extra margin above courier cost
+          barBase.style.width = `${(courPct / maxScale) * 100}%`;
+          barBase.style.backgroundColor = '#f59e0b';
+          barDelta.style.width = `${((custPct - courPct) / maxScale) * 100}%`;
+          barDelta.style.backgroundColor = '#10b981';
+        } else if (spread < 0) {
+          // Amber = portion passed on, Rose = cost shortfall absorbed by us
+          barBase.style.width = `${(custPct / maxScale) * 100}%`;
+          barBase.style.backgroundColor = '#f59e0b';
+          barDelta.style.width = `${((courPct - custPct) / maxScale) * 100}%`;
+          barDelta.style.backgroundColor = '#f43f5e';
+        } else {
+          // Exact pass-through or both 0%
+          barBase.style.width = `${(courPct / maxScale) * 100}%`;
+          barBase.style.backgroundColor = courPct > 0 ? '#0ea5e9' : '#64748b';
+          barDelta.style.width = '0%';
+        }
+      }
+
+      // Spread Badge + Flow readout
+      if (spreadBadge) {
+        if (!isActive) {
+          spreadBadge.textContent = 'Paused';
+          spreadBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+        } else if (spread > 0) {
+          spreadBadge.textContent = `+${spread.toFixed(1)}% margin`;
+          spreadBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25';
+        } else if (spread < 0) {
+          spreadBadge.textContent = `${spread.toFixed(1)}% absorbed`;
+          spreadBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30';
+        } else if (courPct === 0 && custPct === 0) {
+          spreadBadge.textContent = '0% hold';
+          spreadBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+        } else {
+          spreadBadge.textContent = 'Pass-through';
+          spreadBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/25';
+        }
+      }
+
+      if (spreadFlow) {
+        spreadFlow.textContent = `${courPct.toFixed(1)}% → ${custPct.toFixed(1)}%`;
+      }
+
       updateRulesSummaryPill();
+    }
+
+    async function toggleCourierLock(id, accent) {
+      const rule = rulesData.find(r => r.id === id);
+      const lockValEl = document.getElementById('courier-lock-val-' + id);
+      const courierEl = document.getElementById('courier-' + id);
+      if (!rule || !lockValEl || !courierEl) return;
+
+      const nextLocked = lockValEl.value === '1' ? 0 : 1;
+      const pct = Math.max(0, Math.min(30, Math.round((parseFloat(courierEl.value) || 0) * 10) / 10));
+      courierEl.value = pct;
+      lockValEl.value = String(nextLocked);
+      rule.courier_increase_percent = pct;
+      rule.courier_locked = nextLocked;
+
+      syncRuleCardVisual(id, accent);
+
+      // Persist immediately so locked-in courier notices are saved right away
+      try {
+        const res = await fetch('/api/rules/courier-cost', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            carrier_code: rule.carrier_code,
+            carrier_name: rule.carrier_name,
+            courier_increase_percent: pct,
+            courier_locked: nextLocked
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+      } catch (err) {
+        console.error('Failed to persist courier lock:', err);
+      }
     }
 
     async function loadRules() {
@@ -1304,7 +1531,8 @@
           const info = getCarrierInfo(r.carrier_name, r.carrier_code);
           const isActive = r.active !== 0;
           const pctVal = Number(r.increase_percent || 0);
-          const barWidth = Math.min(100, (pctVal / 10) * 100);
+          const courierPctVal = Number(r.courier_increase_percent || 0);
+          const isLocked = Number(r.courier_locked || 0) === 1;
 
           const div = document.createElement('div');
           div.id = `carrier-card-${r.id}`;
@@ -1314,7 +1542,7 @@
             <!-- Brand top accent hairline -->
             <div id="accent-strip-${r.id}" class="h-[3px] w-full transition-colors duration-200" style="background-color: ${isActive ? info.accent : '#475569'};"></div>
 
-            <div class="p-4 flex flex-col justify-between gap-4 flex-1">
+            <div class="p-4 flex flex-col justify-between gap-3.5 flex-1">
               <!-- Header row: Crisp 48x48 Square Logo Tile + Identity + Toggle -->
               <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3.5 min-w-0">
@@ -1342,32 +1570,64 @@
                 </label>
               </div>
 
-              <!-- Rate Increase Control Well -->
+              <!-- Dual-Percentage Decision Well -->
               <div class="bg-slate-50/90 dark:bg-slate-900/75 rounded-xl p-3 border border-slate-200/70 dark:border-slate-800/90 space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Increase</span>
 
-                  <!-- Joined Segmented Stepper -->
-                  <div class="inline-flex items-center bg-white dark:bg-slate-800/90 rounded-lg border border-slate-200 dark:border-slate-700/90 shadow-2xs focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/25 transition overflow-hidden">
-                    <button type="button" onclick="nudgePct(${r.id}, -0.5, '${info.accent}')" class="w-7 h-7 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white font-bold text-sm transition select-none" aria-label="Decrease percentage">−</button>
+                <!-- Row 1: Courier Cost Increase (Lockable) -->
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">Courier Cost</span>
+                    <input type="hidden" id="courier-lock-val-${r.id}" value="${isLocked ? '1' : '0'}">
+                    <button type="button" id="courier-lock-btn-${r.id}" onclick="toggleCourierLock(${r.id}, '${info.accent}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer"></button>
+                  </div>
+
+                  <div id="courier-stepper-${r.id}" class="inline-flex items-center bg-white dark:bg-slate-800/90 rounded-lg border border-slate-200 dark:border-slate-700/90 shadow-2xs focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 transition overflow-hidden shrink-0">
+                    <button type="button" onclick="nudgeCourierPct(${r.id}, -0.1, '${info.accent}')" class="w-6 h-7 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition select-none" aria-label="Decrease courier cost increase">−</button>
                     <div class="flex items-center px-1.5 border-x border-slate-200/80 dark:border-slate-700/80">
-                      <input type="number" min="0" max="30" step="0.1" value="${pctVal}" id="num-${r.id}"
+                      <input type="number" min="0" max="30" step="0.1" value="${courierPctVal}" id="courier-${r.id}" ${isLocked ? 'readonly' : ''}
                              oninput="syncRuleCardVisual(${r.id}, '${info.accent}')"
-                             class="w-11 bg-transparent text-slate-900 dark:text-white font-mono font-bold text-xs text-right focus:outline-none">
+                             class="w-10 bg-transparent text-amber-600 dark:text-amber-400 font-mono font-bold text-xs text-right focus:outline-none">
                       <span class="text-[11px] text-slate-400 font-mono font-semibold ml-0.5">%</span>
                     </div>
-                    <button type="button" onclick="nudgePct(${r.id}, 0.5, '${info.accent}')" class="w-7 h-7 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white font-bold text-sm transition select-none" aria-label="Increase percentage">+</button>
+                    <button type="button" onclick="nudgeCourierPct(${r.id}, 0.1, '${info.accent}')" class="w-6 h-7 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition select-none" aria-label="Increase courier cost increase">+</button>
                   </div>
                 </div>
 
-                <!-- Visual Intensity Track (0% – 10% scale) -->
-                <div class="h-1 w-full bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
-                  <div id="bar-${r.id}" class="h-full rounded-full transition-all duration-200" style="width: ${barWidth}%; background-color: ${!isActive || pctVal === 0 ? '#64748b' : info.accent};"></div>
+                <!-- Subtle divider -->
+                <div class="border-t border-slate-200/70 dark:border-slate-800/80"></div>
+
+                <!-- Row 2: Customer Price Increase -->
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Customer Increase</span>
+
+                  <div class="inline-flex items-center bg-white dark:bg-slate-800/90 rounded-lg border border-slate-200 dark:border-slate-700/90 shadow-2xs focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/25 transition overflow-hidden shrink-0">
+                    <button type="button" onclick="nudgePct(${r.id}, -0.5, '${info.accent}')" class="w-6 h-7 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition select-none" aria-label="Decrease customer increase">−</button>
+                    <div class="flex items-center px-1.5 border-x border-slate-200/80 dark:border-slate-700/80">
+                      <input type="number" min="0" max="30" step="0.1" value="${pctVal}" id="num-${r.id}"
+                             oninput="syncRuleCardVisual(${r.id}, '${info.accent}')"
+                             class="w-10 bg-transparent text-slate-900 dark:text-white font-mono font-bold text-xs text-right focus:outline-none">
+                      <span class="text-[11px] text-slate-400 font-mono font-semibold ml-0.5">%</span>
+                    </div>
+                    <button type="button" onclick="nudgePct(${r.id}, 0.5, '${info.accent}')" class="w-6 h-7 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition select-none" aria-label="Increase customer increase">+</button>
+                  </div>
+                </div>
+
+                <!-- Row 3: Visual Spread & Stacked Comparison Bar -->
+                <div class="pt-1 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="spread-badge-${r.id}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-mono"></span>
+                    <span id="spread-flow-${r.id}" class="text-[10px] font-mono font-semibold text-slate-400 dark:text-slate-500"></span>
+                  </div>
+                  <div class="h-1.5 w-full bg-slate-200/90 dark:bg-slate-800 rounded-full overflow-hidden flex">
+                    <div id="bar-base-${r.id}" class="h-full transition-all duration-200" style="width: 0%;"></div>
+                    <div id="bar-delta-${r.id}" class="h-full transition-all duration-200" style="width: 0%;"></div>
+                  </div>
                 </div>
               </div>
             </div>
           `;
           container.appendChild(div);
+          syncRuleCardVisual(r.id, info.accent);
         });
 
         updateRulesSummaryPill();
@@ -1383,6 +1643,31 @@
       val = Math.max(0, Math.min(30, Math.round((val + delta) * 10) / 10));
       num.value = val;
       if (accent) syncRuleCardVisual(id, accent);
+    }
+
+    function nudgeCourierPct(id, delta, accent) {
+      const lockValEl = document.getElementById('courier-lock-val-' + id);
+      if (lockValEl && lockValEl.value === '1') return;
+      const num = document.getElementById('courier-' + id);
+      if (!num) return;
+      let val = parseFloat(num.value) || 0;
+      val = Math.max(0, Math.min(30, Math.round((val + delta) * 10) / 10));
+      num.value = val;
+      if (accent) syncRuleCardVisual(id, accent);
+    }
+
+    async function matchCustomerToCourierCosts() {
+      rulesData.forEach(r => {
+        if ((r.carrier_code || '').toUpperCase() === 'API TEST') return;
+        const courierEl = document.getElementById('courier-' + r.id);
+        const numEl = document.getElementById('num-' + r.id);
+        if (courierEl && numEl) {
+          numEl.value = parseFloat(courierEl.value) || 0;
+          const info = getCarrierInfo(r.carrier_name, r.carrier_code);
+          syncRuleCardVisual(r.id, info.accent);
+        }
+      });
+      await saveRules();
     }
 
     function setQuickUniformPreset(val) {
@@ -1470,12 +1755,16 @@
     async function saveRules() {
       const updatedRules = rulesData.map(r => {
         const numInput = document.getElementById('num-' + r.id);
+        const courierInput = document.getElementById('courier-' + r.id);
+        const courierLockVal = document.getElementById('courier-lock-val-' + r.id);
         const activeCheck = document.getElementById('active-' + r.id);
 
         return {
           carrier_name: r.carrier_name,
           carrier_code: r.carrier_code,
-          increase_percent: numInput ? parseFloat(numInput.value) : r.increase_percent,
+          increase_percent: numInput ? parseFloat(numInput.value) || 0 : r.increase_percent,
+          courier_increase_percent: courierInput ? parseFloat(courierInput.value) || 0 : (r.courier_increase_percent || 0),
+          courier_locked: courierLockVal ? (courierLockVal.value === '1' ? 1 : 0) : (r.courier_locked || 0),
           fixed_markup_pence: 0,
           active: activeCheck ? (activeCheck.checked ? 1 : 0) : 1
         };
