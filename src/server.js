@@ -7,6 +7,9 @@ const billingApi = require('./billingApi');
 const scheduler = require('./scheduler');
 const { buildDpdRateCardData, generateDpdRateCardDocxBuffer, generateDpdRateCardPdfBuffer } = require('./rateCardDpd');
 const { buildDhlRateCardData, generateDhlRateCardDocxBuffer, generateDhlRateCardPdfBuffer } = require('./rateCardDhl');
+const { buildInpostRateCardData, generateInpostRateCardDocxBuffer, generateInpostRateCardPdfBuffer } = require('./rateCardInpost');
+const { buildYodelC2cRateCardData, generateYodelC2cRateCardDocxBuffer, generateYodelC2cRateCardPdfBuffer } = require('./rateCardYodelC2c');
+const { buildDpdDropRateCardData, generateDpdDropRateCardDocxBuffer, generateDpdDropRateCardPdfBuffer } = require('./rateCardDpdDrop');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -988,6 +991,24 @@ const RATE_CARD_BUILDERS = {
     toDocx: generateDhlRateCardDocxBuffer,
     toPdf: generateDhlRateCardPdfBuffer,
     prefix: 'Moov_Parcel_DHL_Rate_Sheet'
+  },
+  inpost: {
+    build: buildInpostRateCardData,
+    toDocx: generateInpostRateCardDocxBuffer,
+    toPdf: generateInpostRateCardPdfBuffer,
+    prefix: 'Moov_Parcel_InPost_Rate_Sheet'
+  },
+  yodc2c: {
+    build: buildYodelC2cRateCardData,
+    toDocx: generateYodelC2cRateCardDocxBuffer,
+    toPdf: generateYodelC2cRateCardPdfBuffer,
+    prefix: 'Moov_Parcel_Yodel_C2C_Rate_Sheet'
+  },
+  dpddrop: {
+    build: buildDpdDropRateCardData,
+    toDocx: generateDpdDropRateCardDocxBuffer,
+    toPdf: generateDpdDropRateCardPdfBuffer,
+    prefix: 'Moov_Parcel_DPD_Parcelshop_Rate_Sheet'
   }
 };
 

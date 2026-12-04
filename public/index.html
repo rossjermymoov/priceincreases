@@ -899,6 +899,9 @@
             <select id="rc-carrier-select" onchange="onRateCardCarrierChange()" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
               <option value="dpd">DPD Domestic</option>
               <option value="dhl">DHL Domestic</option>
+              <option value="inpost">InPost Domestic</option>
+              <option value="yodc2c">Yodel C2C (Parcelshop)</option>
+              <option value="dpddrop">DPD Drop to Shop (Parcelshop)</option>
             </select>
           </div>
 
@@ -2636,7 +2639,8 @@
       const sel = document.getElementById('rc-carrier-select');
       if (sel) sel.value = currentRateCardCarrier;
       if (logo) {
-        logo.src = currentRateCardCarrier === 'dhl' ? '/logos/dhl.svg' : '/logos/dpd.svg';
+        const logoMap = { dpd: '/logos/dpd.svg', dhl: '/logos/dhl.svg', inpost: '/logos/inpost.svg', yodc2c: '/logos/yodel.svg', dpddrop: '/logos/dpd.svg' };
+        logo.src = logoMap[currentRateCardCarrier] || '/logos/dpd.svg';
         logo.alt = currentRateCardCarrier.toUpperCase();
       }
       if (title) {
@@ -2695,11 +2699,10 @@
       const pctInput = document.getElementById('rc-override-pct');
       if (pctInput) pctInput.value = '';
 
-      // Switch default sample customer when toggling between DPD (Bessette) & DHL (Boori)
-      if (currentRateCardCarrier === 'dhl' && currentRateCardDcId === 'MOOV-0144') {
-        currentRateCardDcId = 'MOOV-0106';
-      } else if (currentRateCardCarrier === 'dpd' && currentRateCardDcId === 'MOOV-0106') {
-        currentRateCardDcId = 'MOOV-0144';
+      // Switch default sample customer when toggling carriers
+      const defaults = { dpd: 'MOOV-0144', dhl: 'MOOV-0106', inpost: 'MOOV-0141', yodc2c: 'MOOV-0169', dpddrop: 'MOOV-0212' };
+      if (Object.values(defaults).includes(currentRateCardDcId)) {
+        currentRateCardDcId = defaults[currentRateCardCarrier] || 'MOOV-0144';
       }
       syncRateCardCarrierUi();
       populateRateCardCustomerDropdown(currentRateCardDcId);
@@ -2767,6 +2770,18 @@
 
         if (currentRateCardCarrier === 'dhl') {
           renderDhlSheetHtml(sheet, card);
+          return;
+        }
+        if (currentRateCardCarrier === 'inpost') {
+          renderInpostSheetHtml(sheet, card);
+          return;
+        }
+        if (currentRateCardCarrier === 'yodc2c') {
+          renderYodelC2cSheetHtml(sheet, card);
+          return;
+        }
+        if (currentRateCardCarrier === 'dpddrop') {
+          renderDpdDropSheetHtml(sheet, card);
           return;
         }
 
@@ -3138,6 +3153,596 @@
           <img src="/brand/moov-footer.png" alt="Moov Parcel Footer" class="w-full h-auto block" />
           <div class="absolute inset-0 flex items-center justify-between px-6 sm:px-10 text-[11px] sm:text-xs font-semibold text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
             <span>Moov Parcel | DHL Domestic Rate Sheet</span>
+            <span>www.moovparcel.co.uk</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInpostSheetHtml(sheet, card) {
+      const renderInlineCell = (key, pence) => {
+        const eff = currentRateCardOverridesPence[key] !== undefined ? currentRateCardOverridesPence[key] : pence;
+        const gbpNum = (Number(eff || 0) / 100).toFixed(2);
+        return `<span class="inline-flex items-center justify-end hover:bg-[#f6f5fb] focus-within:bg-[#f6f5fb] rounded px-1 py-0.5 border border-transparent hover:border-[#26166f]/30 focus-within:border-[#26166f]"><span>£</span><input type="text" inputmode="decimal" value="${gbpNum}"
+          onchange="onRateCardInlinePriceChange('${key}', this.value); this.value = (parseFloat(this.value)||0).toFixed(2); this.style.width = (this.value.length + 0.3) + 'ch';"
+          oninput="this.style.width = Math.max(4, this.value.length + 0.3) + 'ch';"
+          style="width: ${gbpNum.length + 0.3}ch;"
+          class="text-left font-bold text-[#171b2d] bg-transparent focus:outline-none" /></span>`;
+      };
+
+      sheet.innerHTML = `
+        <div class="w-full bg-[#171b2d]">
+          <img src="/brand/moov-header.png" alt="Moov Parcel" class="w-full h-auto block" />
+        </div>
+
+        <div class="p-6 sm:p-10 space-y-6">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-4">
+              <h1 class="text-2xl font-bold tracking-tight text-[#26166f]" style="font-family: 'Jost', sans-serif;">${card.title}</h1>
+              <img src="/logos/inpost.svg" alt="InPost" class="w-10 h-10 rounded-lg shadow-xs bg-white" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 rounded-lg overflow-hidden border border-[#26166f]">
+              <div class="sm:col-span-5 bg-[#26166f] text-[#1dfb9d] px-4 py-2.5 text-sm font-semibold flex items-center" style="font-family: 'Jost', sans-serif;">
+                ${card.customer.name}
+              </div>
+              <div class="sm:col-span-7 bg-white text-[#26166f] px-4 py-2.5 text-sm font-semibold flex items-center sm:justify-end" style="font-family: 'Jost', sans-serif;">
+                ${card.sheetTitle}
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-[#26166f] text-[#1dfb9d] text-left" style="font-family: 'Jost', sans-serif;">
+                  <th class="py-2.5 px-3.5 font-semibold">Service</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-right">UK Mainland</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-center">Max Weight</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-center">Max Dims</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-center">Max Volume</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${card.mainRows.map((r, i) => `
+                  <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-b border-[#d5d1eb]">
+                    <td class="py-2.5 px-3.5 font-extrabold text-[#26166f]">${r.service}</td>
+                    <td class="py-2.5 px-3.5 text-right font-bold text-[#171b2d] whitespace-nowrap">${renderInlineCell(r.key, r.price_pence)}</td>
+                    <td class="py-2.5 px-3.5 text-center text-[#171b2d]">${r.max_weight}</td>
+                    <td class="py-2.5 px-3.5 text-center text-[#171b2d]">${r.max_dims}</td>
+                    <td class="py-2.5 px-3.5 text-center text-[#171b2d]">${r.max_cube}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="max-w-sm rounded-lg overflow-hidden border border-[#26166f]/40">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+                  <th colspan="2" class="py-2.5 px-3.5 text-left font-semibold">Surcharges</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${card.surcharges.map((s, i) => `
+                  <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                    <td class="py-2 px-3.5 font-extrabold text-[#26166f]">${s.label}</td>
+                    <td class="py-2 px-3.5 text-right font-bold text-[#171b2d]">${s.value}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] italic text-slate-500 -mt-3">All prices shown exclude VAT.</p>
+
+          <div class="bg-[#f6f5fb] border border-[#d5d1eb] rounded-lg p-4 text-xs leading-relaxed">
+            <div class="font-semibold text-sm text-[#26166f] mb-1" style="font-family: 'Jost', sans-serif;">Delivery Expectations</div>
+            <p class="text-[#171b2d]">${card.deliveryExpectations}</p>
+          </div>
+
+          <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+            <table class="w-full text-[11px] border-collapse">
+              <thead>
+                <tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+                  <th class="py-2 px-2.5 text-left font-semibold">Service</th>
+                  <th class="py-2 px-2.5 text-center font-semibold">Delivery</th>
+                  <th class="py-2 px-2.5 text-center font-semibold">Delivery Days</th>
+                  <th class="py-2 px-2.5 text-center font-semibold">2 Hour Window</th>
+                  <th class="py-2 px-2.5 text-center font-semibold">In-Flight Options</th>
+                  <th class="py-2 px-2.5 text-center font-semibold">Notifications (Email, App &amp; SMS)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${card.servicesOverview.map((row, i) => `
+                  <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                    <td class="py-2 px-2.5 font-extrabold text-[#26166f]">${row[0]}</td>
+                    <td class="py-2 px-2.5 text-center text-[#171b2d]">${row[1]}</td>
+                    <td class="py-2 px-2.5 text-center text-[#171b2d]">${row[2]}</td>
+                    <td class="py-2 px-2.5 text-center font-bold text-[#26166f]">${row[3]}</td>
+                    <td class="py-2 px-2.5 text-center font-bold text-[#26166f]">${row[4]}</td>
+                    <td class="py-2 px-2.5 text-center font-bold text-[#26166f]">${row[5]}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-base font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">InPost Surcharges (Out of Area)</h4>
+            <div class="max-w-sm rounded-lg overflow-hidden border border-[#26166f]/40">
+              <table class="w-full text-xs border-collapse">
+                <thead><tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;"><th colspan="2" class="py-2 px-3.5 text-left font-semibold">Cross Zonal Surcharges Parcels</th></tr></thead>
+                <tbody>
+                  ${card.crossZonalSurcharges.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-2 px-3.5 font-extrabold text-[#26166f]">${row[0]}</td>
+                      <td class="py-2 px-3.5 text-right font-bold text-[#171b2d]">${row[1]}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-base font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">Additional Charges</h4>
+            <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-[#26166f] text-[#1dfb9d] text-left" style="font-family: 'Jost', sans-serif;">
+                    <th class="py-2 px-3.5 font-semibold w-1/4">Service</th>
+                    <th class="py-2 px-3.5 font-semibold w-1/2">Description</th>
+                    <th class="py-2 px-3.5 font-semibold text-right w-1/4">Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${card.additionalCharges.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-2 px-3.5 font-extrabold text-[#26166f]">${row[0]}</td>
+                      <td class="py-2 px-3.5 text-[#171b2d]">${row[1]}</td>
+                      <td class="py-2 px-3.5 text-right font-bold text-[#171b2d]">${row[2]}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-base font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">InPost Surcharges (Dimensions &amp; Weight)</h4>
+            <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+              <table class="w-full text-[11px] border-collapse">
+                <thead><tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;"><th colspan="3" class="py-2 px-3.5 text-left font-semibold">Charges for Oversize Parcels</th></tr></thead>
+                <tbody>
+                  ${card.oversizeCharges.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-2 px-3.5 font-extrabold text-[#26166f] w-1/4">${row[0]}</td>
+                      <td class="py-2 px-3.5 text-[#171b2d] w-1/2">${row[1]}</td>
+                      <td class="py-2 px-3.5 text-right font-bold text-[#171b2d] w-1/4">${row[2]}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-sm font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">Additional Transit Days for All InPost UK Mainland, Remote Areas &amp; Northern Ireland</h4>
+            <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+              <table class="w-full text-[10px] border-collapse">
+                <thead>
+                  <tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+                    <th class="py-2 px-2.5 text-left font-semibold">Service Centre &amp; Local Areas</th>
+                    <th class="py-2 px-2.5 text-left font-semibold">Postcode District</th>
+                    <th class="py-2 px-2.5 text-left font-semibold">Excluded Service Features</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Transit Times</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Delivery Days</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${card.transitAreas.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-1.5 px-2.5 font-extrabold text-[#26166f]">${row[0]}</td>
+                      <td class="py-1.5 px-2.5 text-[#171b2d]">${row[1]}</td>
+                      <td class="py-1.5 px-2.5 text-[#171b2d]">${row[2]}</td>
+                      <td class="py-1.5 px-2.5 text-center font-bold text-[#171b2d]">${row[3]}</td>
+                      <td class="py-1.5 px-2.5 text-center text-[#171b2d]">${row[4]}</td>
+                    </tr>
+                  `).join('')}
+                  <tr class="bg-[#f6f5fb] border-t border-[#d5d1eb]">
+                    <td colspan="5" class="p-2.5 font-bold text-[#171b2d]">No additional charges are applied for postcodes marked with an *</td>
+                  </tr>
+                  <tr class="bg-rose-50 border-t-2 border-rose-300">
+                    <td colspan="5" class="p-3 text-rose-900 leading-relaxed">${card.insuranceNote}</td>
+                  </tr>
+                  <tr class="bg-[#f6f5fb] border-t border-[#d5d1eb]">
+                    <td colspan="5" class="p-3 text-[#171b2d] leading-relaxed">${card.minVolumeNote}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative w-full bg-[#171b2d]">
+          <img src="/brand/moov-footer.png" alt="Moov Parcel Footer" class="w-full h-auto block" />
+          <div class="absolute inset-0 flex items-center justify-between px-6 sm:px-10 text-[11px] sm:text-xs font-semibold text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+            <span>Moov Parcel | InPost Domestic Rate Sheet</span>
+            <span>www.moovparcel.co.uk</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDpdDropSheetHtml(sheet, card) {
+      const s = card.sheet;
+      const renderInlineCell = (key, pence) => {
+        const eff = currentRateCardOverridesPence[key] !== undefined ? currentRateCardOverridesPence[key] : pence;
+        const gbpNum = (Number(eff || 0) / 100).toFixed(2);
+        return `<span class="inline-flex items-center justify-end hover:bg-[#f6f5fb] focus-within:bg-[#f6f5fb] rounded px-1 py-0.5 border border-transparent hover:border-[#26166f]/30 focus-within:border-[#26166f]"><span>£</span><input type="text" inputmode="decimal" value="${gbpNum}"
+          onchange="onRateCardInlinePriceChange('${key}', this.value); this.value = (parseFloat(this.value)||0).toFixed(2); this.style.width = (this.value.length + 0.3) + 'ch';"
+          oninput="this.style.width = Math.max(4, this.value.length + 0.3) + 'ch';"
+          style="width: ${gbpNum.length + 0.3}ch;"
+          class="text-left font-bold text-[#171b2d] bg-transparent focus:outline-none" /></span>`;
+      };
+
+      sheet.innerHTML = `
+        <div class="w-full bg-[#171b2d]">
+          <img src="/brand/moov-header.png" alt="Moov Parcel" class="w-full h-auto block" />
+        </div>
+
+        <div class="p-6 sm:p-10 space-y-6">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-4">
+              <h1 class="text-2xl font-bold tracking-tight text-[#26166f]" style="font-family: 'Jost', sans-serif;">${s.title}</h1>
+              <img src="/logos/dpd.svg" alt="DPD" class="w-10 h-10 rounded-lg shadow-xs" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 rounded-lg overflow-hidden border border-[#26166f]">
+              <div class="sm:col-span-5 bg-[#26166f] text-[#1dfb9d] px-4 py-2.5 text-sm font-semibold flex items-center" style="font-family: 'Jost', sans-serif;">
+                ${card.customer.name}
+              </div>
+              <div class="sm:col-span-7 bg-white text-[#26166f] px-4 py-2.5 text-sm font-semibold flex items-center sm:justify-end" style="font-family: 'Jost', sans-serif;">
+                ${s.subtitle}
+              </div>
+            </div>
+            <p class="text-xs font-semibold text-slate-600">${s.volume_note}</p>
+          </div>
+
+          <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-[#26166f] text-[#1dfb9d] text-left" style="font-family: 'Jost', sans-serif;">
+                  <th class="py-2.5 px-3.5 font-semibold">Service</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-right">UK Mainland</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-center">Max Weight</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-center">Max Length</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-center">Max Length + Width + Height</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${s.main_rows.map((r, i) => `
+                  <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-b border-[#d5d1eb]">
+                    <td class="py-2.5 px-3.5 font-extrabold text-[#26166f]">${r.service}</td>
+                    <td class="py-2.5 px-3.5 text-right font-bold text-[#171b2d] whitespace-nowrap">${renderInlineCell(r.key, r.price_pence)}</td>
+                    <td class="py-2.5 px-3.5 text-center text-[#171b2d]">${r.max_weight}</td>
+                    <td class="py-2.5 px-3.5 text-center text-[#171b2d]">${r.max_length}</td>
+                    <td class="py-2.5 px-3.5 text-center text-[#171b2d]">${r.max_dims}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="max-w-sm rounded-lg overflow-hidden border border-[#26166f]/40">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+                  <th colspan="2" class="py-2.5 px-3.5 text-left font-semibold">Surcharges</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${s.surcharges.map((x, i) => `
+                  <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                    <td class="py-2 px-3.5 font-extrabold text-[#26166f]">${x.label}</td>
+                    <td class="py-2 px-3.5 text-right font-bold text-[#171b2d]">${x.value}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] italic text-slate-500 -mt-3">${s.vat_note}</p>
+
+          <div class="bg-[#f6f5fb] border border-[#d5d1eb] rounded-lg p-4 text-xs leading-relaxed">
+            <div class="font-semibold text-sm text-[#26166f] mb-1" style="font-family: 'Jost', sans-serif;">Parcel Shop Locations</div>
+            <p class="text-[#171b2d]">You can find a list of local drop off locations using this link - <a href="https://pickup.dpd.co.uk/" target="_blank" class="text-[#26166f] font-bold underline">https://pickup.dpd.co.uk/</a></p>
+            <p class="text-[#171b2d] mt-1">${s.parcelshop_locations.note}</p>
+          </div>
+
+          <div class="space-y-3 text-xs leading-relaxed">
+            ${s.service_descriptions.map(d => `
+              <div>
+                <div class="font-semibold text-sm text-[#26166f]" style="font-family: 'Jost', sans-serif;">${d.num}</div>
+                <p class="text-[#171b2d] mt-0.5">${d.body}</p>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-base font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">DPD Services Overview</h4>
+            <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+                    <th class="py-2 px-2.5 text-left font-semibold">Service</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Delivery</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Delivery days</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">1 Hour Delivery Window</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">In-Flight Options</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Notifications, Email, App and SMS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${s.services_overview.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-2 px-2.5 font-extrabold text-[#26166f]">${row[0]}</td>
+                      <td class="py-2 px-2.5 text-center text-[#171b2d]">${row[1]}</td>
+                      <td class="py-2 px-2.5 text-center text-[#171b2d]">${row[2]}</td>
+                      <td class="py-2 px-2.5 text-center text-[#171b2d]">${row[3]}</td>
+                      <td class="py-2 px-2.5 text-center text-[#171b2d]">${row[4]}</td>
+                      <td class="py-2 px-2.5 text-center text-[#171b2d]">${row[5]}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-[#f6f5fb] border border-[#d5d1eb] rounded-lg p-4 text-xs leading-relaxed space-y-2">
+            <div class="font-semibold text-sm text-[#26166f]" style="font-family: 'Jost', sans-serif;">UK &amp; Offshore Notes</div>
+            <p class="italic text-[#171b2d]">${s.offshore_notes.lead}</p>
+            <div>
+              <div class="font-bold text-[#26166f]">${s.offshore_notes.highlandsTitle}</div>
+              <p class="text-[#171b2d]">${s.offshore_notes.highlandsPostcodes}</p>
+            </div>
+            <div>
+              <div class="font-bold text-[#26166f]">${s.offshore_notes.islandsTitle}</div>
+              <p class="text-[#171b2d]">${s.offshore_notes.islandsPostcodes}</p>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-base font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">Additional Charges</h4>
+            <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+                    <th class="py-2 px-3 text-left font-semibold w-[24%]">Charge Type</th>
+                    <th class="py-2 px-3 text-left font-semibold w-[54%]">Description</th>
+                    <th class="py-2 px-3 text-right font-semibold w-[22%]">Additional Rate (£)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${s.additional_charges.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-2 px-3 font-extrabold text-[#26166f]">${row[0]}</td>
+                      <td class="py-2 px-3 text-[#171b2d]">${row[1]}</td>
+                      <td class="py-2 px-3 text-right font-bold text-[#171b2d]">${row[2]}</td>
+                    </tr>
+                  `).join('')}
+                  <tr class="bg-red-50 border-t-2 border-red-300">
+                    <td colspan="3" class="py-2.5 px-3 text-red-900 leading-relaxed">
+                      <strong>Insurance: Standard Liability is £100 per parcel.</strong> ${s.insurance_note.replace(/^Insurance: Standard Liability is £100 per parcel\.\s*/, '')}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full bg-[#171b2d]">
+          <img src="/brand/moov-footer.png" alt="Moov Parcel" class="w-full h-auto block" />
+        </div>
+      `;
+    }
+
+    function renderYodelC2cSheetHtml(sheet, card) {
+      const renderInlineCell = (key, pence) => {
+        const eff = currentRateCardOverridesPence[key] !== undefined ? currentRateCardOverridesPence[key] : pence;
+        const gbpNum = (Number(eff || 0) / 100).toFixed(2);
+        return `<span class="inline-flex items-center justify-end hover:bg-[#f6f5fb] focus-within:bg-[#f6f5fb] rounded px-1 py-0.5 border border-transparent hover:border-[#26166f]/30 focus-within:border-[#26166f]"><span>£</span><input type="text" inputmode="decimal" value="${gbpNum}"
+          onchange="onRateCardInlinePriceChange('${key}', this.value); this.value = (parseFloat(this.value)||0).toFixed(2); this.style.width = (this.value.length + 0.3) + 'ch';"
+          oninput="this.style.width = Math.max(4, this.value.length + 0.3) + 'ch';"
+          style="width: ${gbpNum.length + 0.3}ch;"
+          class="text-left font-bold text-[#171b2d] bg-transparent focus:outline-none" /></span>`;
+      };
+
+      sheet.innerHTML = `
+        <div class="w-full bg-[#171b2d]">
+          <img src="/brand/moov-header.png" alt="Moov Parcel" class="w-full h-auto block" />
+        </div>
+
+        <div class="p-6 sm:p-10 space-y-6">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-4">
+              <h1 class="text-2xl font-bold tracking-tight text-[#26166f]" style="font-family: 'Jost', sans-serif;">${card.title}</h1>
+              <img src="/logos/yodel.svg" alt="Yodel" class="w-10 h-10 rounded-lg shadow-xs" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 rounded-lg overflow-hidden border border-[#26166f]">
+              <div class="sm:col-span-5 bg-[#26166f] text-[#1dfb9d] px-4 py-2.5 text-sm font-semibold flex items-center" style="font-family: 'Jost', sans-serif;">
+                ${card.customer.name}
+              </div>
+              <div class="sm:col-span-7 bg-white text-[#26166f] px-4 py-2.5 text-sm font-semibold flex items-center sm:justify-end" style="font-family: 'Jost', sans-serif;">
+                ${card.sheetTitle}
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-[#26166f] text-[#1dfb9d] text-left" style="font-family: 'Jost', sans-serif;">
+                  <th class="py-2.5 px-3.5 font-semibold">Service Store to Door</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-right">UK Mainland</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-center">Max Weight</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-center">Max Length</th>
+                  <th class="py-2.5 px-3.5 font-semibold">Max Dimensions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${card.mainRows.map((r, i) => `
+                  <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-b border-[#d5d1eb]">
+                    <td class="py-2.5 px-3.5 font-extrabold text-[#26166f]">${r.service}</td>
+                    <td class="py-2.5 px-3.5 text-right font-bold text-[#171b2d] whitespace-nowrap">${renderInlineCell(r.key, r.price_pence)}</td>
+                    <td class="py-2.5 px-3.5 text-center text-[#171b2d]">${r.max_weight}</td>
+                    <td class="py-2.5 px-3.5 text-center text-[#171b2d]">${r.max_length}</td>
+                    <td class="py-2.5 px-3.5 text-[#171b2d]">${r.max_dims}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="max-w-sm rounded-lg overflow-hidden border border-[#26166f]/40">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+                  <th colspan="2" class="py-2.5 px-3.5 text-left font-semibold">Surcharges</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${card.surcharges.map((s, i) => `
+                  <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                    <td class="py-2 px-3.5 font-extrabold text-[#26166f]">${s.label}</td>
+                    <td class="py-2 px-3.5 text-right font-bold text-[#171b2d]">${s.value}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] italic text-slate-500 -mt-3">All prices shown exclude VAT.</p>
+
+          <div class="bg-[#f6f5fb] border border-[#d5d1eb] rounded-lg p-4 text-xs leading-relaxed">
+            <div class="font-semibold text-sm text-[#26166f] mb-1" style="font-family: 'Jost', sans-serif;">Delivery Expectations</div>
+            <p class="text-[#171b2d]">${card.deliveryExpectations}</p>
+          </div>
+
+          <div class="space-y-3 text-xs leading-relaxed">
+            ${card.descriptions.map(d => `
+              <div>
+                <div class="font-semibold text-sm text-[#26166f]" style="font-family: 'Jost', sans-serif;">${d.num}</div>
+                <p class="text-[#171b2d] mt-0.5">${d.body}</p>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-base font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">Yodel Services Overview</h4>
+            <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+                    <th class="py-2 px-2.5 text-left font-semibold">Service</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Delivery</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Delivery Days</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">2 Hour Window</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">In-Flight Options</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Notifications (Email, App &amp; SMS)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${card.servicesOverview.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-2 px-2.5 font-extrabold text-[#26166f]">${row[0]}</td>
+                      <td class="py-2 px-2.5 text-center text-[#171b2d]">${row[1]}</td>
+                      <td class="py-2 px-2.5 text-center text-[#171b2d]">${row[2]}</td>
+                      <td class="py-2 px-2.5 text-center font-bold text-[#26166f]">${row[3]}</td>
+                      <td class="py-2 px-2.5 text-center font-bold text-[#26166f]">${row[4]}</td>
+                      <td class="py-2 px-2.5 text-center font-bold text-[#26166f]">${row[5]}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-base font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">Yodel Surcharges (Out of Area)</h4>
+            <div class="max-w-sm rounded-lg overflow-hidden border border-[#26166f]/40">
+              <table class="w-full text-xs border-collapse">
+                <thead><tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;"><th colspan="2" class="py-2 px-3.5 text-left font-semibold">Out of Area Surcharges Parcels</th></tr></thead>
+                <tbody>
+                  ${card.outOfAreaSurcharges.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-2 px-3.5 font-extrabold text-[#26166f]">${row[0]}</td>
+                      <td class="py-2 px-3.5 text-right font-bold text-[#171b2d]">${row[1]}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-sm font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">Additional Transit Days for All Yodel UK Mainland, Remote Areas &amp; Northern Ireland</h4>
+            <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+              <table class="w-full text-[10px] border-collapse">
+                <thead>
+                  <tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+                    <th class="py-2 px-2.5 text-left font-semibold">Yodel Service Centre &amp; Local Areas</th>
+                    <th class="py-2 px-2.5 text-left font-semibold">Postcode District</th>
+                    <th class="py-2 px-2.5 text-left font-semibold">Excluded Service Features</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Transit Times</th>
+                    <th class="py-2 px-2.5 text-center font-semibold">Delivery Days</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${card.transitAreas.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-1.5 px-2.5 font-extrabold text-[#26166f]">${row[0]}</td>
+                      <td class="py-1.5 px-2.5 text-[#171b2d]">${row[1]}</td>
+                      <td class="py-1.5 px-2.5 text-[#171b2d]">${row[2]}</td>
+                      <td class="py-1.5 px-2.5 text-center font-bold text-[#171b2d]">${row[3]}</td>
+                      <td class="py-1.5 px-2.5 text-center text-[#171b2d]">${row[4]}</td>
+                    </tr>
+                  `).join('')}
+                  <tr class="bg-[#f6f5fb] border-t border-[#d5d1eb]">
+                    <td colspan="5" class="p-2.5 font-bold text-[#171b2d]">No additional charges are applied for postcodes marked with an *</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-base font-semibold text-[#26166f]" style="font-family: 'Jost', sans-serif;">Yodel Surcharges (Dimensions &amp; Weight)</h4>
+            <div class="overflow-x-auto rounded-lg border border-[#26166f]/40">
+              <table class="w-full text-[11px] border-collapse">
+                <thead><tr class="bg-[#26166f] text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;"><th colspan="3" class="py-2 px-3.5 text-left font-semibold">Charges for Oversize Parcels</th></tr></thead>
+                <tbody>
+                  ${card.oversizeCharges.map((row, i) => `
+                    <tr class="${i % 2 === 1 ? 'bg-[#f6f5fb]' : 'bg-white'} border-t border-[#d5d1eb]">
+                      <td class="py-2 px-3.5 font-extrabold text-[#26166f] w-1/4">${row[0]}</td>
+                      <td class="py-2 px-3.5 text-[#171b2d] w-1/2">${row[1]}</td>
+                      <td class="py-2 px-3.5 text-right font-bold text-[#171b2d] w-1/4">${row[2]}</td>
+                    </tr>
+                  `).join('')}
+                  <tr class="bg-rose-50 border-t-2 border-rose-300">
+                    <td colspan="3" class="p-3 text-rose-900 leading-relaxed">${card.insuranceNote}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative w-full bg-[#171b2d]">
+          <img src="/brand/moov-footer.png" alt="Moov Parcel Footer" class="w-full h-auto block" />
+          <div class="absolute inset-0 flex items-center justify-between px-6 sm:px-10 text-[11px] sm:text-xs font-semibold text-[#1dfb9d]" style="font-family: 'Jost', sans-serif;">
+            <span>Moov Parcel | Yodel Domestic Parcelshop Rate Sheet</span>
             <span>www.moovparcel.co.uk</span>
           </div>
         </div>
