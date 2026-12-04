@@ -895,20 +895,16 @@
       <div class="px-5 py-2.5 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-1.5">
-            <label class="font-bold text-slate-600 dark:text-slate-300">Carrier:</label>
-            <select id="rc-carrier-select" onchange="onRateCardCarrierChange()" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
-              <option value="dpd">DPD Domestic</option>
-              <option value="dhl">DHL Domestic</option>
-              <option value="inpost">InPost Domestic</option>
-              <option value="yodc2c">Yodel C2C (Parcelshop)</option>
-              <option value="dpddrop">DPD Drop to Shop (Parcelshop)</option>
+            <label class="font-bold text-slate-600 dark:text-slate-300">Customer:</label>
+            <select id="rc-customer-select" onchange="onRateCardCustomerChange()" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 max-w-xs">
+              <option value="MOOV-0144">Bessette LTD (MOOV-0144)</option>
             </select>
           </div>
 
           <div class="flex items-center gap-1.5">
-            <label class="font-bold text-slate-600 dark:text-slate-300">Customer:</label>
-            <select id="rc-customer-select" onchange="onRateCardCustomerChange()" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 max-w-xs">
-              <option value="MOOV-0144">Bessette LTD (MOOV-0144)</option>
+            <label class="font-bold text-slate-600 dark:text-slate-300">Carrier:</label>
+            <select id="rc-carrier-select" onchange="onRateCardCarrierChange()" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
+              <option value="dpd">DPD Domestic</option>
             </select>
           </div>
 
@@ -2667,6 +2663,36 @@
       }
     }
 
+    async function syncAvailableCarriersForCustomer(dcId, preferredCarrier = null) {
+      const sel = document.getElementById('rc-carrier-select');
+      try {
+        const res = await fetch(`/api/rate-card-carriers/${encodeURIComponent(dcId)}`);
+        const data = await res.json();
+        const carriers = Array.isArray(data.carriers) ? data.carriers : [];
+        if (sel) {
+          if (carriers.length === 0) {
+            sel.innerHTML = '<option value="">No rate cards found</option>';
+            sel.disabled = true;
+          } else {
+            sel.disabled = false;
+            sel.innerHTML = carriers.map(c => `<option value="${c.key}">${c.label}</option>`).join('');
+          }
+        }
+        if (carriers.length === 0) {
+          currentRateCardCarrier = '';
+          syncRateCardCarrierUi();
+          return false;
+        }
+        const target = preferredCarrier || currentRateCardCarrier;
+        const match = carriers.find(c => c.key === target);
+        currentRateCardCarrier = match ? match.key : carriers[0].key;
+        syncRateCardCarrierUi();
+        return true;
+      } catch (e) {
+        return true;
+      }
+    }
+
     async function openRateCardStudio(dcId = 'MOOV-0144', carrier = 'dpd') {
       currentRateCardCarrier = carrier || 'dpd';
       currentRateCardDcId = dcId || (currentRateCardCarrier === 'dhl' ? 'MOOV-0106' : 'MOOV-0144');
@@ -2682,30 +2708,29 @@
           allCustomers = await r.json();
         } catch (e) {}
       }
-      syncRateCardCarrierUi();
       populateRateCardCustomerDropdown(currentRateCardDcId);
+      const hasCarrier = await syncAvailableCarriersForCustomer(currentRateCardDcId, carrier);
 
       const modal = document.getElementById('rate-card-modal');
       if (modal) modal.classList.remove('hidden');
-      await loadDpdRateCardPreview();
+      if (hasCarrier) {
+        await loadDpdRateCardPreview();
+      } else {
+        const sheet = document.getElementById('rc-sheet-preview');
+        if (sheet) sheet.innerHTML = '<div class="p-12 text-center text-slate-500 text-sm font-semibold">No supported rate cards found for this customer.</div>';
+      }
     }
 
     async function onRateCardCarrierChange() {
       const sel = document.getElementById('rc-carrier-select');
       currentRateCardCarrier = sel ? sel.value : 'dpd';
+      if (!currentRateCardCarrier) return;
       currentRateCardOverridesPence = {};
       const resetBtn = document.getElementById('btn-rc-reset-edits');
       if (resetBtn) resetBtn.classList.add('hidden');
       const pctInput = document.getElementById('rc-override-pct');
       if (pctInput) pctInput.value = '';
-
-      // Switch default sample customer when toggling carriers
-      const defaults = { dpd: 'MOOV-0144', dhl: 'MOOV-0106', inpost: 'MOOV-0141', yodc2c: 'MOOV-0169', dpddrop: 'MOOV-0212' };
-      if (Object.values(defaults).includes(currentRateCardDcId)) {
-        currentRateCardDcId = defaults[currentRateCardCarrier] || 'MOOV-0144';
-      }
       syncRateCardCarrierUi();
-      populateRateCardCustomerDropdown(currentRateCardDcId);
       await loadDpdRateCardPreview();
     }
 
@@ -2722,7 +2747,13 @@
       if (resetBtn) resetBtn.classList.add('hidden');
       const pctInput = document.getElementById('rc-override-pct');
       if (pctInput) pctInput.value = '';
-      await loadDpdRateCardPreview();
+      const hasCarrier = await syncAvailableCarriersForCustomer(currentRateCardDcId);
+      if (hasCarrier) {
+        await loadDpdRateCardPreview();
+      } else {
+        const sheet = document.getElementById('rc-sheet-preview');
+        if (sheet) sheet.innerHTML = '<div class="p-12 text-center text-slate-500 text-sm font-semibold">No supported rate cards found for this customer.</div>';
+      }
     }
 
     function onRateCardSimPctChange() {

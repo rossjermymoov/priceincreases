@@ -1054,6 +1054,38 @@ function extractRateCardParams(req) {
   };
 }
 
+app.get('/api/rate-card-carriers/:dcId', async (req, res) => {
+  try {
+    const { dcId } = req.params;
+    let rows = await db.query('SELECT * FROM customer_rates WHERE customer_dc_id = ?', [dcId]);
+    if (rows.length === 0) {
+      try {
+        const synced = await syncCustomerRatesFromBillingApi(dcId);
+        if (synced.count > 0) {
+          rows = await db.query('SELECT * FROM customer_rates WHERE customer_dc_id = ?', [dcId]);
+        }
+      } catch (e) {}
+    }
+
+    const available = [];
+    const hasDpdDom = rows.some(r => (r.courier_code || '').toUpperCase() === 'DPD' && !(r.service_name || '').toLowerCase().includes('drop'));
+    const hasDpdDrop = rows.some(r => (r.courier_code || '').toUpperCase() === 'DPD' && (r.service_name || '').toLowerCase().includes('drop'));
+    const hasDhl = rows.some(r => (r.courier_code || '').toUpperCase() === 'DHL');
+    const hasInpost = rows.some(r => (r.courier_code || '').toUpperCase() === 'INPOST');
+    const hasYod = rows.some(r => (r.courier_code || '').toUpperCase() === 'YODC2C');
+
+    if (hasDpdDom) available.push({ key: 'dpd', label: 'DPD Domestic' });
+    if (hasDpdDrop) available.push({ key: 'dpddrop', label: 'DPD Drop to Shop (Parcelshop)' });
+    if (hasDhl) available.push({ key: 'dhl', label: 'DHL Domestic' });
+    if (hasInpost) available.push({ key: 'inpost', label: 'InPost Domestic' });
+    if (hasYod) available.push({ key: 'yodc2c', label: 'Yodel C2C (Parcelshop)' });
+
+    res.json({ dc_id: dcId, carriers: available });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/rate-card/:carrier/:dcId', async (req, res) => {
   try {
     const { carrier, dcId } = req.params;
