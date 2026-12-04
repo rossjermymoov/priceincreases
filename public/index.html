@@ -228,6 +228,10 @@
         <span>📄</span> 2027 Rate Card Studio
       </button>
 
+      <button onclick="openFuelGroupsModal()" class="flex items-center gap-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl transition shadow-md shadow-amber-500/20">
+        <span>⛽</span> Fuel Groups
+      </button>
+
       <button onclick="triggerSync()" id="btn-sync" class="flex items-center gap-2 text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2 rounded-xl transition shadow-sm">
         <span>🔄</span> Refresh Despatch Cloud API
       </button>
@@ -917,6 +921,15 @@
           </div>
 
           <div class="flex items-center gap-1.5">
+            <label class="font-bold text-slate-600 dark:text-slate-300">Fuel %:</label>
+            <div class="inline-flex items-center bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1">
+              <input type="number" id="rc-fuel-override-pct" step="0.05" min="0" max="50" placeholder="Live" oninput="onRateCardSimPctChange()" class="w-14 bg-transparent text-emerald-600 dark:text-emerald-400 font-mono font-bold text-xs text-right focus:outline-none">
+              <span class="text-slate-400 font-mono ml-0.5">%</span>
+            </div>
+            <span id="rc-fuel-source-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
             <label class="font-bold text-slate-600 dark:text-slate-300">Secondary Rows:</label>
             <select id="rc-mode-select" onchange="loadDpdRateCardPreview()" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-indigo-500">
               <option value="drivers_only">2027 Standard Tariff (3 Key Drivers Bespoke)</option>
@@ -935,6 +948,45 @@
         <div id="rc-document-sheet" class="bg-white text-[#171b2d] rounded-xl shadow-xl max-w-4xl mx-auto overflow-hidden border border-[#d5d1eb]" style="font-family: 'Mulish', system-ui, sans-serif;">
           <div class="text-center py-12 text-slate-400 text-sm">Loading 2027 DPD Rate Sheet...</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: FUEL SURCHARGE GROUPS (READ-ONLY)   -->
+  <!-- ========================================== -->
+  <div id="fuel-groups-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+            <span>⛽</span> Fuel Surcharge Service Groups
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Read-Only Live Pull</span>
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Group courier services under each rate card header so live Billing API fuel surcharges map cleanly.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="saveFuelGroups()" id="btn-save-fuel-groups" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-sm">
+            💾 Save Grouping
+          </button>
+          <button onclick="closeFuelGroupsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xl font-bold p-1">✕</button>
+        </div>
+      </div>
+
+      <!-- Live Customer Fuel Pull Bar -->
+      <div class="px-6 py-3 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="font-bold text-slate-700 dark:text-slate-300">Live Customer Check:</label>
+          <select id="fg-customer-select" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white max-w-xs"></select>
+          <button onclick="pullLiveCustomerFuel()" id="btn-pull-live-fuel" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">
+            🔍 Pull Live Fuel %
+          </button>
+        </div>
+        <span id="fg-live-status" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400"></span>
+      </div>
+
+      <div id="fg-groups-container" class="overflow-y-auto p-6 space-y-5 flex-1">
+        <div class="text-center py-8 text-slate-400 text-xs">Loading fuel surcharge groups...</div>
       </div>
     </div>
   </div>
@@ -2701,6 +2753,8 @@
       if (resetBtn) resetBtn.classList.add('hidden');
       const pctInput = document.getElementById('rc-override-pct');
       if (pctInput) pctInput.value = '';
+      const fuelInput = document.getElementById('rc-fuel-override-pct');
+      if (fuelInput) fuelInput.value = '';
 
       if (!allCustomers || allCustomers.length === 0) {
         try {
@@ -2730,6 +2784,8 @@
       if (resetBtn) resetBtn.classList.add('hidden');
       const pctInput = document.getElementById('rc-override-pct');
       if (pctInput) pctInput.value = '';
+      const fuelInput = document.getElementById('rc-fuel-override-pct');
+      if (fuelInput) fuelInput.value = '';
       syncRateCardCarrierUi();
       await loadDpdRateCardPreview();
     }
@@ -2747,6 +2803,8 @@
       if (resetBtn) resetBtn.classList.add('hidden');
       const pctInput = document.getElementById('rc-override-pct');
       if (pctInput) pctInput.value = '';
+      const fuelInput = document.getElementById('rc-fuel-override-pct');
+      if (fuelInput) fuelInput.value = '';
       const hasCarrier = await syncAvailableCarriersForCustomer(currentRateCardDcId);
       if (hasCarrier) {
         await loadDpdRateCardPreview();
@@ -2782,18 +2840,35 @@
       if (!sheet) return;
 
       const pctInput = document.getElementById('rc-override-pct');
+      const fuelInput = document.getElementById('rc-fuel-override-pct');
       const modeSel = document.getElementById('rc-mode-select');
       const mode = modeSel ? modeSel.value : 'drivers_only';
       const overrideVal = pctInput && pctInput.value !== '' ? pctInput.value : '';
+      const fuelOverrideVal = fuelInput && fuelInput.value !== '' ? fuelInput.value : '';
 
       try {
         const qs = new URLSearchParams({ mode, year: '2027' });
         if (overrideVal !== '') qs.set('override_pct', overrideVal);
+        if (fuelOverrideVal !== '') qs.set('fuel_override_pct', fuelOverrideVal);
 
         const res = await fetch(`/api/rate-card/${encodeURIComponent(currentRateCardCarrier)}/${encodeURIComponent(currentRateCardDcId)}?${qs.toString()}`);
         const card = await res.json();
         if (card.error) throw new Error(card.error);
         currentRateCardData = card;
+
+        const fuelBadge = document.getElementById('rc-fuel-source-badge');
+        if (fuelBadge) {
+          if (card.fuel_surcharge_meta?.source === 'billing_api_live') {
+            fuelBadge.textContent = `Live API (${card.fuel_surcharge_meta.live_percent}%)`;
+            fuelBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200';
+          } else if (card.fuel_surcharge_meta?.source === 'simulated_override') {
+            fuelBadge.textContent = 'Simulated';
+            fuelBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200';
+          } else {
+            fuelBadge.textContent = 'Default';
+            fuelBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200';
+          }
+        }
 
         if (pctInput && pctInput.value === '') {
           pctInput.placeholder = `${card.customer.applied_percent ?? 3.5}`;
@@ -3789,11 +3864,13 @@
       }
       try {
         const pctInput = document.getElementById('rc-override-pct');
+        const fuelInput = document.getElementById('rc-fuel-override-pct');
         const modeSel = document.getElementById('rc-mode-select');
         const payload = {
           mode: modeSel ? modeSel.value : 'drivers_only',
           year: 2027,
           override_pct: pctInput && pctInput.value !== '' ? parseFloat(pctInput.value) : null,
+          fuel_override_pct: fuelInput && fuelInput.value !== '' ? parseFloat(fuelInput.value) : null,
           price_overrides_pence: currentRateCardOverridesPence
         };
         const res = await fetch(`/api/rate-card/${encodeURIComponent(currentRateCardCarrier)}/${encodeURIComponent(currentRateCardDcId)}/docx`, {
@@ -3831,11 +3908,13 @@
       }
       try {
         const pctInput = document.getElementById('rc-override-pct');
+        const fuelInput = document.getElementById('rc-fuel-override-pct');
         const modeSel = document.getElementById('rc-mode-select');
         const payload = {
           mode: modeSel ? modeSel.value : 'drivers_only',
           year: 2027,
           override_pct: pctInput && pctInput.value !== '' ? parseFloat(pctInput.value) : null,
+          fuel_override_pct: fuelInput && fuelInput.value !== '' ? parseFloat(fuelInput.value) : null,
           price_overrides_pence: currentRateCardOverridesPence
         };
         const res = await fetch(`/api/rate-card/${encodeURIComponent(currentRateCardCarrier)}/${encodeURIComponent(currentRateCardDcId)}/pdf`, {
@@ -3865,6 +3944,148 @@
           btn.innerHTML = oldText;
         }
       }
+    }
+
+    let fuelGroupsData = null;
+    let fuelLiveData = null;
+
+    async function openFuelGroupsModal() {
+      const modal = document.getElementById('fuel-groups-modal');
+      if (modal) modal.classList.remove('hidden');
+
+      if (!allCustomers || allCustomers.length === 0) {
+        try {
+          const r = await fetch('/api/customers');
+          allCustomers = await r.json();
+        } catch (e) {}
+      }
+
+      const custSel = document.getElementById('fg-customer-select');
+      if (custSel && allCustomers && allCustomers.length > 0) {
+        const activeList = allCustomers.filter(c => !c.is_inactive_excluded || c.is_inactive_excluded === 0);
+        const sorted = [...activeList].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        const selected = currentRateCardDcId || 'MOOV-0144';
+        custSel.innerHTML = sorted.map(c =>
+          `<option value="${c.dc_id}" ${c.dc_id === selected ? 'selected' : ''}>${c.name || c.dc_id} (${c.dc_id})</option>`
+        ).join('');
+      }
+
+      try {
+        const res = await fetch('/api/fuel-groups');
+        fuelGroupsData = await res.json();
+        renderFuelGroupsBoard();
+      } catch (e) {
+        const c = document.getElementById('fg-groups-container');
+        if (c) c.innerHTML = `<div class="text-red-500 text-xs font-semibold">Failed to load fuel groups: ${e.message}</div>`;
+      }
+    }
+
+    function closeFuelGroupsModal() {
+      const modal = document.getElementById('fuel-groups-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function onFuelServiceGroupChange(serviceId, newGroupKey) {
+      if (!fuelGroupsData) return;
+      fuelGroupsData.service_groups[String(serviceId)] = newGroupKey;
+      renderFuelGroupsBoard();
+    }
+
+    async function saveFuelGroups() {
+      if (!fuelGroupsData) return;
+      const btn = document.getElementById('btn-save-fuel-groups');
+      const old = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Saving...'; }
+      try {
+        const res = await fetch('/api/fuel-groups', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service_groups: fuelGroupsData.service_groups })
+        });
+        fuelGroupsData = await res.json();
+        renderFuelGroupsBoard();
+        const st = document.getElementById('fg-live-status');
+        if (st) st.textContent = 'Grouping saved!';
+      } catch (e) {
+        alert('Failed to save fuel groups: ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = old; }
+      }
+    }
+
+    async function pullLiveCustomerFuel() {
+      const custSel = document.getElementById('fg-customer-select');
+      const dcId = custSel ? custSel.value : 'MOOV-0144';
+      const btn = document.getElementById('btn-pull-live-fuel');
+      const st = document.getElementById('fg-live-status');
+      const old = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Pulling...'; }
+      if (st) st.textContent = `Fetching live fuel surcharges for ${dcId}...`;
+      try {
+        const res = await fetch(`/api/fuel-surcharges/live/${encodeURIComponent(dcId)}`);
+        fuelLiveData = await res.json();
+        if (st) st.textContent = `Loaded ${fuelLiveData.raw_count || 0} live service surcharges for ${dcId} (read-only)`;
+        renderFuelGroupsBoard();
+      } catch (e) {
+        if (st) st.textContent = `Error: ${e.message}`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = old; }
+      }
+    }
+
+    function renderFuelGroupsBoard() {
+      const container = document.getElementById('fg-groups-container');
+      if (!container || !fuelGroupsData) return;
+
+      const allGroupDefs = [
+        ...fuelGroupsData.groups,
+        { key: 'unassigned', label: 'Other / Unassigned (International, Direct, etc.)' }
+      ];
+
+      const liveBySvc = new Map();
+      if (fuelLiveData && Array.isArray(fuelLiveData.prices)) {
+        for (const p of fuelLiveData.prices) {
+          liveBySvc.set(String(p.service_id), p.fuel_surcharge_percent);
+        }
+      }
+
+      container.innerHTML = allGroupDefs.map(g => {
+        const svcs = fuelGroupsData.services.filter(s => (fuelGroupsData.service_groups[String(s.id)] || 'unassigned') === g.key);
+        const liveGroup = fuelLiveData?.by_group?.[g.key];
+        const liveBadge = liveGroup && liveGroup.percent !== null
+          ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">Live: ${liveGroup.percent_formatted}${liveGroup.mixed ? ' (mixed)' : ''}</span>`
+          : '';
+
+        return `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
+            <div class="px-4 py-2.5 bg-[#26166F] text-white flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-[#1DFB9D]">${g.label}</span>
+                <span class="text-[11px] text-indigo-200 font-mono">(${svcs.length} services)</span>
+              </div>
+              ${liveBadge}
+            </div>
+            <div class="divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto">
+              ${svcs.length === 0 ? '<div class="px-4 py-3 text-xs text-slate-400 italic">No services assigned to this header.</div>' : svcs.map(s => {
+                const livePct = liveBySvc.get(String(s.id));
+                return `
+                  <div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${s.courier_code}</span>
+                      <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">${s.name}</span>
+                      <span class="text-[10px] font-mono text-slate-400">#${s.id}</span>
+                      ${livePct !== undefined ? `<span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 font-mono">${livePct}%</span>` : ''}
+                    </div>
+                    <select onchange="onFuelServiceGroupChange(${s.id}, this.value)" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                      ${allGroupDefs.map(opt => `<option value="${opt.key}" ${opt.key === g.key ? 'selected' : ''}>${opt.label}</option>`).join('')}
+                    </select>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     // Auto-init on page load

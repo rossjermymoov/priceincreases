@@ -10,6 +10,7 @@ const { buildDhlRateCardData, generateDhlRateCardDocxBuffer, generateDhlRateCard
 const { buildInpostRateCardData, generateInpostRateCardDocxBuffer, generateInpostRateCardPdfBuffer } = require('./rateCardInpost');
 const { buildYodelC2cRateCardData, generateYodelC2cRateCardDocxBuffer, generateYodelC2cRateCardPdfBuffer } = require('./rateCardYodelC2c');
 const { buildDpdDropRateCardData, generateDpdDropRateCardDocxBuffer, generateDpdDropRateCardPdfBuffer } = require('./rateCardDpdDrop');
+const { getFuelGroupsConfig, saveFuelGroupsConfig, fetchCustomerLiveFuelSurcharges, resolveFuelSurchargeDisplay } = require('./fuelGroups');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1031,7 +1032,7 @@ async function resolveRateCardForCustomer(carrier, dcId, opts = {}) {
     }
   }
 
-  return engine.build({
+  const card = engine.build({
     customer,
     calculatedRates: calculated,
     overridePct: opts.overridePct,
@@ -1039,6 +1040,29 @@ async function resolveRateCardForCustomer(carrier, dcId, opts = {}) {
     year: opts.year || 2027,
     priceOverridesPence: opts.priceOverridesPence || {}
   });
+
+  // Read-only live Fuel Surcharge lookup via Billing API + Fuel Surcharge Groups
+  const liveFuelData = await fetchCustomerLiveFuelSurcharges(dcId);
+  const cKey = (carrier || 'dpd').toLowerCase();
+  const targetSurcharges = Array.isArray(card.surcharges)
+    ? (card.surcharges = card.surcharges.map(x => ({ ...x })))
+    : (card.sheet && Array.isArray(card.sheet.surcharges) ? (card.sheet.surcharges = card.sheet.surcharges.map(x => ({ ...x }))) : null);
+
+  if (targetSurcharges) {
+    const fuelRow = targetSurcharges.find(x => (x.label || '').toLowerCase() === 'fuel surcharge');
+    if (fuelRow) {
+      const resolved = resolveFuelSurchargeDisplay({
+        carrier: cKey,
+        liveFuelData,
+        fuelOverridePct: opts.fuelOverridePct,
+        defaultPctLabel: fuelRow.value
+      });
+      fuelRow.value = resolved.value;
+      card.fuel_surcharge_meta = resolved;
+    }
+  }
+
+  return card;
 }
 
 function extractRateCardParams(req) {
@@ -1046,13 +1070,44 @@ function extractRateCardParams(req) {
   const overridePct = src.override_pct !== undefined && src.override_pct !== '' && src.override_pct !== null
     ? parseFloat(src.override_pct)
     : null;
+  const fuelOverridePct = src.fuel_override_pct !== undefined && src.fuel_override_pct !== '' && src.fuel_override_pct !== null
+    ? parseFloat(src.fuel_override_pct)
+    : null;
   return {
     overridePct,
+    fuelOverridePct,
     mode: src.mode || 'drivers_only',
     year: src.year ? Number(src.year) : 2027,
     priceOverridesPence: src.price_overrides_pence || {}
   };
 }
+
+// 11b. Fuel Surcharge Groups & Live Read-Only Billing API Pull
+app.get('/api/fuel-groups', async (req, res) => {
+  try {
+    res.json(await getFuelGroupsConfig());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/fuel-groups', async (req, res) => {
+  try {
+    const updated = await saveFuelGroupsConfig(req.body?.service_groups || {});
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/fuel-surcharges/live/:dcId', async (req, res) => {
+  try {
+    const data = await fetchCustomerLiveFuelSurcharges(req.params.dcId);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
 app.get('/api/rate-card-carriers/:dcId', async (req, res) => {
   try {
