@@ -5,6 +5,8 @@ const fs = require('fs');
 const db = require('./db');
 const billingApi = require('./billingApi');
 const scheduler = require('./scheduler');
+const { buildDpdRateCardData, generateDpdRateCardDocxBuffer, generateDpdRateCardPdfBuffer } = require('./rateCardDpd');
+const { buildDhlRateCardData, generateDhlRateCardDocxBuffer, generateDhlRateCardPdfBuffer } = require('./rateCardDhl');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -972,6 +974,102 @@ app.post('/api/rates/sync-live-billing', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// 11. Read-Only 2027 Customer Rate Card Generator (Zero writes to Billing API)
+const RATE_CARD_BUILDERS = {
+  dpd: {
+    build: buildDpdRateCardData,
+    toDocx: generateDpdRateCardDocxBuffer,
+    toPdf: generateDpdRateCardPdfBuffer,
+    prefix: 'Moov_Parcel_DPD_Rate_Sheet'
+  },
+  dhl: {
+    build: buildDhlRateCardData,
+    toDocx: generateDhlRateCardDocxBuffer,
+    toPdf: generateDhlRateCardPdfBuffer,
+    prefix: 'Moov_Parcel_DHL_Rate_Sheet'
+  }
+};
+
+async function resolveRateCardForCustomer(carrier, dcId, opts = {}) {
+  const engine = RATE_CARD_BUILDERS[(carrier || 'dpd').toLowerCase()];
+  if (!engine) throw new Error(`Unsupported rate card carrier: ${carrier}`);
+
+  const custRows = await db.query('SELECT * FROM customers WHERE dc_id = ?', [dcId]);
+  const customer = custRows[0] || { dc_id: dcId, name: dcId };
+
+  let calculated = await scheduler.calculateCustomerRates(dcId);
+  if (calculated.length === 0) {
+    try {
+      const synced = await syncCustomerRatesFromBillingApi(dcId);
+      if (synced.count > 0) {
+        calculated = await scheduler.calculateCustomerRates(dcId);
+      }
+    } catch (e) {
+      console.warn(`[RateCard] Read-only fetch warning for "${dcId}":`, e.message);
+    }
+  }
+
+  return engine.build({
+    customer,
+    calculatedRates: calculated,
+    overridePct: opts.overridePct,
+    mode: opts.mode || 'drivers_only',
+    year: opts.year || 2027,
+    priceOverridesPence: opts.priceOverridesPence || {}
+  });
+}
+
+function extractRateCardParams(req) {
+  const src = req.method === 'POST' ? (req.body || {}) : (req.query || {});
+  const overridePct = src.override_pct !== undefined && src.override_pct !== '' && src.override_pct !== null
+    ? parseFloat(src.override_pct)
+    : null;
+  return {
+    overridePct,
+    mode: src.mode || 'drivers_only',
+    year: src.year ? Number(src.year) : 2027,
+    priceOverridesPence: src.price_overrides_pence || {}
+  };
+}
+
+app.get('/api/rate-card/:carrier/:dcId', async (req, res) => {
+  try {
+    const { carrier, dcId } = req.params;
+    const card = await resolveRateCardForCustomer(carrier, dcId, extractRateCardParams(req));
+    res.json(card);
+  } catch (err) {
+    res.status(err.message.includes('Unsupported') ? 404 : 500).json({ error: err.message });
+  }
+});
+
+async function handleRateCardExport(req, res, format) {
+  try {
+    const { carrier, dcId } = req.params;
+    const engine = RATE_CARD_BUILDERS[(carrier || 'dpd').toLowerCase()];
+    if (!engine) return res.status(404).json({ error: `Unsupported rate card carrier: ${carrier}` });
+
+    const card = await resolveRateCardForCustomer(carrier, dcId, extractRateCardParams(req));
+    const buffer = format === 'pdf' ? await engine.toPdf(card) : await engine.toDocx(card);
+    const safeCust = (card.customer.name || dcId).replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+    const ext = format === 'pdf' ? 'pdf' : 'docx';
+    const mime = format === 'pdf'
+      ? 'application/pdf'
+      : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Content-Disposition', `attachment; filename="${engine.prefix}_${card.year}_${safeCust}.${ext}"`);
+    res.send(buffer);
+  } catch (err) {
+    console.error(`[RateCard ${format.toUpperCase()}] Error:`, err);
+    res.status(500).json({ error: err.message });
+  }
+}
+
+app.get('/api/rate-card/:carrier/:dcId/docx', (req, res) => handleRateCardExport(req, res, 'docx'));
+app.post('/api/rate-card/:carrier/:dcId/docx', (req, res) => handleRateCardExport(req, res, 'docx'));
+app.get('/api/rate-card/:carrier/:dcId/pdf', (req, res) => handleRateCardExport(req, res, 'pdf'));
+app.post('/api/rate-card/:carrier/:dcId/pdf', (req, res) => handleRateCardExport(req, res, 'pdf'));
 
 app.post('/api/db/migrate-to-postgres', async (req, res) => {
   try {
