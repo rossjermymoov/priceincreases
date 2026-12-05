@@ -31,6 +31,30 @@ const FUEL_GROUPS = [
     label: 'Yodel C to C',
     carrier: 'yodc2c',
     leadServices: ['Yodel C2C', 'Yodel C2C Print in Store']
+  },
+  {
+    key: 'dpd_intl_road',
+    label: 'DPD International Road',
+    carrier: null,
+    leadServices: ['DPD Classic Parcel', 'DPD Classic Road DDP', 'DPD Direct', 'DPD Direct Lite']
+  },
+  {
+    key: 'dpd_intl_air',
+    label: 'DPD International Air',
+    carrier: null,
+    leadServices: ['DPD Classic Air', 'DPD Air Classic DDP', 'DPD Air Express', 'DPD Air Express DDP', 'DPD Classic ExpressPak']
+  },
+  {
+    key: 'ups_standard',
+    label: 'UPS Standard',
+    carrier: null,
+    leadServices: ['UPS Standard UK', 'UPS Standard Europe', 'UPS Standard DDP', 'UPS Standard Saturday', 'UPS Northern Ireland']
+  },
+  {
+    key: 'ups_express',
+    label: 'UPS Express',
+    carrier: null,
+    leadServices: ['UPS Express Saver', 'UPS Express Saver DDP', 'UPS Worldwide Saver']
   }
 ];
 
@@ -52,18 +76,15 @@ function inferDefaultGroupForService(courierCode, serviceName) {
     if (s.includes('international') || s.includes('worldwide')) return 'unassigned';
     return 'dhl_domestic';
   }
+  if (c === 'UPS') {
+    if (s.includes('express') || s.includes('worldwide saver')) return 'ups_express';
+    return 'ups_standard';
+  }
   if (c === 'DPD') {
     if (s.includes('drop off')) return 'dpd_dropoff';
-    if (
-      s.includes('classic') ||
-      s.includes('air') ||
-      s.includes('road') ||
-      s.includes('direct') ||
-      s.includes('freight') ||
-      s.includes('shop return')
-    ) {
-      return 'unassigned';
-    }
+    if (s.includes('air') || s.includes('classic expresspak')) return 'dpd_intl_air';
+    if (s.includes('classic parcel') || s.includes('classic road') || s.includes('dpd direct')) return 'dpd_intl_road';
+    if (s.includes('freight') || s.includes('shop return')) return 'unassigned';
     return 'dpd_domestic';
   }
   return 'unassigned';
@@ -86,6 +107,8 @@ async function getAllCatalogServices() {
         courier_name: courier.name || ''
       };
     })
+    // Royal Mail is API label-fee only (no Moov rates / no fuel surcharge grouping needed)
+    .filter(s => String(s.courier_code || '').toUpperCase() !== 'RM')
     .sort((a, b) => (a.courier_code + a.name).localeCompare(b.courier_code + b.name));
 }
 

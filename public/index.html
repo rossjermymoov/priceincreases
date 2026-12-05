@@ -4033,13 +4033,41 @@
       }
     }
 
+    let draggingFuelServiceId = null;
+
+    function onFuelDragStart(ev, serviceId) {
+      draggingFuelServiceId = serviceId;
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', String(serviceId));
+    }
+
+    function onFuelDragOver(ev, el) {
+      ev.preventDefault();
+      ev.dataTransfer.dropEffect = 'move';
+      el.classList.add('ring-2', 'ring-[#1DFB9D]');
+    }
+
+    function onFuelDragLeave(el) {
+      el.classList.remove('ring-2', 'ring-[#1DFB9D]');
+    }
+
+    function onFuelDrop(ev, targetGroupKey, el) {
+      ev.preventDefault();
+      el.classList.remove('ring-2', 'ring-[#1DFB9D]');
+      const sid = ev.dataTransfer.getData('text/plain') || draggingFuelServiceId;
+      draggingFuelServiceId = null;
+      if (sid) {
+        onFuelServiceGroupChange(sid, targetGroupKey);
+      }
+    }
+
     function renderFuelGroupsBoard() {
       const container = document.getElementById('fg-groups-container');
       if (!container || !fuelGroupsData) return;
 
       const allGroupDefs = [
         ...fuelGroupsData.groups,
-        { key: 'unassigned', label: 'Other / Unassigned (International, Direct, etc.)' }
+        { key: 'unassigned', label: 'Other / Unassigned (Drag or select a group to assign)' }
       ];
 
       const liveBySvc = new Map();
@@ -4057,7 +4085,8 @@
           : '';
 
         return `
-          <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
+          <div ondragover="onFuelDragOver(event, this)" ondragleave="onFuelDragLeave(this)" ondrop="onFuelDrop(event, '${g.key}', this)"
+            class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 transition">
             <div class="px-4 py-2.5 bg-[#26166F] text-white flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="font-bold text-sm text-[#1DFB9D]">${g.label}</span>
@@ -4066,11 +4095,13 @@
               ${liveBadge}
             </div>
             <div class="divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto">
-              ${svcs.length === 0 ? '<div class="px-4 py-3 text-xs text-slate-400 italic">No services assigned to this header.</div>' : svcs.map(s => {
+              ${svcs.length === 0 ? '<div class="px-4 py-3 text-xs text-slate-400 italic">Drop a service here or choose this group from a dropdown.</div>' : svcs.map(s => {
                 const livePct = liveBySvc.get(String(s.id));
                 return `
-                  <div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                  <div draggable="true" ondragstart="onFuelDragStart(event, ${s.id})"
+                    class="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-grab active:cursor-grabbing">
                     <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-slate-400 select-none font-bold" title="Drag to another group">⋮⋮</span>
                       <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${s.courier_code}</span>
                       <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">${s.name}</span>
                       <span class="text-[10px] font-mono text-slate-400">#${s.id}</span>
