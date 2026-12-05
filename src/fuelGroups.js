@@ -108,7 +108,7 @@ async function getAllCatalogServices() {
       };
     })
     // Royal Mail is API label-fee only (no Moov rates / no fuel surcharge grouping needed)
-    .filter(s => String(s.courier_code || '').toUpperCase() !== 'RM')
+    .filter(s => String(s.courier_code || '').toUpperCase() !== 'RM' && !String(s.name || '').toLowerCase().includes('royal mail'))
     .sort((a, b) => (a.courier_code + a.name).localeCompare(b.courier_code + b.name));
 }
 

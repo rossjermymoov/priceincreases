@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RateShift — Courier Price Increase & Customer Exclusion Studio</title>
+  <title>Moov Parcel — RateShift | Rate Card & Price Increase Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/moov-logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@600;700&family=Mulish:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800&family=Mulish:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -14,18 +15,30 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            sans: ['"Mulish"', 'system-ui', 'sans-serif'],
+            display: ['"Jost"', 'system-ui', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'monospace']
           },
           colors: {
             brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-              800: '#3730a3',
-              900: '#312e81'
+              50: '#f3f1fc',
+              100: '#e4dff8',
+              500: '#3f2799',
+              600: '#26166f',
+              700: '#2f1956',
+              800: '#171b2d',
+              900: '#080631'
+            },
+            moov: {
+              midnight: '#080631',
+              violet: '#26166F',
+              purple: '#2F1956',
+              navy: '#171B2D',
+              mint: '#1DFB9D',
+              mintCream: '#EFFFF8',
+              teal: '#086788',
+              tomato: '#FF5351',
+              gold: '#F0C808'
             }
           }
         }
@@ -34,62 +47,67 @@
   </script>
   <style>
     :root {
-      --bg: #f4f6fb;
-      --bg-glow: radial-gradient(ellipse 80% 45% at 50% -15%, rgba(99, 102, 241, 0.08), transparent 70%);
-      --card-bg: #ffffff;
-      --card-surface: #f8fafc;
-      --card-border: #e2e8f0;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
+      --bg: #f5f6fb;
+      --bg-glow: radial-gradient(ellipse 85% 45% at 50% -10%, rgba(38, 22, 111, 0.09), transparent 70%),
+                 radial-gradient(ellipse 60% 35% at 90% 0%, rgba(29, 251, 157, 0.08), transparent 60%);
+      --card-bg: #fdffff;
+      --card-surface: #f4f5fa;
+      --card-border: #d8dcf0;
+      --text-main: #171b2d;
+      --text-muted: #5a627a;
     }
     .dark {
-      --bg: #0a0f1c;
-      --bg-glow: radial-gradient(ellipse 80% 45% at 50% -15%, rgba(99, 102, 241, 0.14), transparent 70%);
-      --card-bg: #111827;
-      --card-surface: #0d1322;
-      --card-border: rgba(148, 163, 184, 0.14);
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      --bg: #080631;
+      --bg-glow: radial-gradient(ellipse 85% 45% at 50% -10%, rgba(47, 25, 86, 0.45), transparent 70%),
+                 radial-gradient(ellipse 60% 35% at 90% 0%, rgba(29, 251, 157, 0.08), transparent 60%);
+      --card-bg: #171b2d;
+      --card-surface: #111329;
+      --card-border: rgba(216, 220, 240, 0.14);
+      --text-main: #fdffff;
+      --text-muted: #a3aac4;
     }
     body {
       background-color: var(--bg);
       background-image: var(--bg-glow);
       background-attachment: fixed;
       color: var(--text-main);
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-family: 'Mulish', system-ui, sans-serif;
       transition: background-color 0.2s ease, color 0.2s ease;
       -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Jost', system-ui, sans-serif;
     }
     .glass-card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
       border-radius: 1.125rem;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+      box-shadow: 0 1px 2px rgba(8, 6, 49, 0.05), 0 8px 24px -12px rgba(38, 22, 111, 0.14);
     }
     .dark .glass-card {
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+      box-shadow: inset 0 1px 0 rgba(29, 251, 157, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
     }
     .carrier-card {
       position: relative;
-      background: linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(248,250,252,0.95) 100%);
-      border: 1px solid #e2e8f0;
+      background: linear-gradient(180deg, #fdffff 0%, #f4f5fa 100%);
+      border: 1px solid #d8dcf0;
       border-radius: 1rem;
       overflow: hidden;
       transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
     }
     .dark .carrier-card {
-      background: linear-gradient(180deg, rgba(30, 41, 59, 0.65) 0%, rgba(15, 23, 42, 0.85) 100%);
-      border-color: rgba(148, 163, 184, 0.14);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 14px -6px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(180deg, rgba(47, 25, 86, 0.42) 0%, rgba(23, 27, 45, 0.92) 100%);
+      border-color: rgba(216, 220, 240, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 14px -6px rgba(0, 0, 0, 0.5);
     }
     .carrier-card:hover {
       transform: translateY(-2px);
-      border-color: rgba(99, 102, 241, 0.38);
-      box-shadow: 0 10px 26px -10px rgba(15, 23, 42, 0.16);
+      border-color: #26166F;
+      box-shadow: 0 10px 26px -10px rgba(38, 22, 111, 0.22);
     }
     .dark .carrier-card:hover {
-      border-color: rgba(129, 140, 248, 0.38);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 28px -10px rgba(0, 0, 0, 0.65);
+      border-color: rgba(29, 251, 157, 0.55);
+      box-shadow: inset 0 1px 0 rgba(29, 251, 157, 0.12), 0 12px 28px -10px rgba(0, 0, 0, 0.7);
     }
     .carrier-card.is-paused {
       opacity: 0.58;
@@ -178,10 +196,13 @@
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
     input:checked + .toggle-track {
-      background: #4f46e5;
+      background: #26166F;
     }
     .dark input:checked + .toggle-track {
-      background: #6366f1;
+      background: #1DFB9D;
+    }
+    .dark input:checked + .toggle-track .toggle-thumb {
+      background: #080631;
     }
     input:checked + .toggle-track .toggle-thumb {
       transform: translateX(1.15rem);
@@ -206,48 +227,53 @@
 <body class="p-4 sm:p-6 lg:p-8 min-h-screen max-w-7xl mx-auto">
 
   <!-- ========================================== -->
-  <!-- HEADER & GLOBAL UTILITIES                  -->
+  <!-- MOOV PARCEL BRANDED HEADER                 -->
   <!-- ========================================== -->
-  <header class="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-7 border-b border-slate-200 dark:border-slate-800 gap-4">
-    <div class="flex items-center gap-3.5">
-      <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-brand-500 flex items-center justify-center shadow-md shadow-indigo-500/20 text-white font-bold text-xl">
-        ⚡
-      </div>
+  <header class="rounded-2xl bg-gradient-to-r from-[#080631] via-[#171B2D] to-[#2F1956] px-5 py-4 mb-7 border border-[#26166F]/60 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <a href="https://www.moovparcel.co.uk" target="_blank" class="shrink-0 flex items-center" title="Moov Parcel">
+        <img src="/brand/moov-logo.svg" alt="Moov Parcel" class="h-9 w-auto block" />
+      </a>
+      <div class="h-7 w-px bg-white/15 hidden sm:block"></div>
       <div>
         <div class="flex items-center gap-2.5">
-          <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">RateShift</h1>
-          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800 font-mono" id="db-badge">Active Engine</span>
+          <h1 class="text-lg font-bold tracking-tight text-white font-display">RateShift</h1>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#1DFB9D]/15 text-[#1DFB9D] border border-[#1DFB9D]/40 font-mono" id="db-badge">Active Engine</span>
         </div>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">January Carrier Price Increase & Customer Exclusion Studio</p>
+        <p class="text-xs text-indigo-200/80 mt-0.5 font-medium">2027 Carrier Rate Card &amp; Price Increase Studio</p>
       </div>
     </div>
 
-    <!-- Actions Bar -->
-    <div class="flex flex-wrap items-center gap-2.5">
-      <button onclick="openRateCardStudio('MOOV-0144')" class="flex items-center gap-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl transition shadow-md shadow-indigo-600/20">
-        <span>📄</span> 2027 Rate Card Studio
+    <!-- Actions Bar (Moov Parcel Pill System) -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="openRateCardStudio('MOOV-0144')" class="inline-flex items-center gap-2 text-xs font-bold bg-[#1DFB9D] hover:bg-[#49fcb1] text-[#080631] px-4 py-2 rounded-full transition shadow-md shadow-[#1DFB9D]/20 font-display">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>2027 Rate Card Studio</span>
       </button>
 
-      <button onclick="openFuelGroupsModal()" class="flex items-center gap-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl transition shadow-md shadow-amber-500/20">
-        <span>⛽</span> Fuel Groups
+      <button onclick="openFuelGroupsModal()" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/70 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
+        <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span>Fuel Groups</span>
       </button>
 
-      <button onclick="triggerSync()" id="btn-sync" class="flex items-center gap-2 text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2 rounded-xl transition shadow-sm">
-        <span>🔄</span> Refresh Despatch Cloud API
+      <button onclick="triggerSync()" id="btn-sync" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/45 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
+        <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <span>Sync API</span>
       </button>
 
-      <a href="/api/export-csv" download class="flex items-center gap-2 text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2 rounded-xl transition shadow-sm">
-        <span>📥</span> Export Diff CSV
+      <a href="/api/export-csv" download class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/45 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
+        <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Export CSV</span>
       </a>
 
-      <div class="flex items-center gap-2 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400 px-3.5 py-2 rounded-xl">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span>Billing API Connected</span>
+      <div class="inline-flex items-center gap-2 text-xs font-semibold bg-[#1DFB9D]/10 border border-[#1DFB9D]/35 text-[#1DFB9D] px-3.5 py-2 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-[#1DFB9D] animate-pulse"></span>
+        <span>Billing API Live</span>
       </div>
 
       <!-- Theme Switcher -->
-      <button onclick="toggleTheme()" id="theme-toggle-btn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm text-sm" title="Toggle Light / Dark mode">
-        🌙
+      <button onclick="toggleTheme()" id="theme-toggle-btn" class="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#1DFB9D]/45 bg-[#0F1629]/85 text-[#1DFB9D] hover:bg-[#1DFB9D]/15 transition text-sm" title="Toggle Light / Dark mode">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
     </div>
   </header>
@@ -885,11 +911,13 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <button onclick="downloadDpdPdf()" id="btn-rc-pdf" class="bg-[#26166f] hover:bg-[#341f94] text-[#1dfb9d] border border-[#1dfb9d]/30 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5">
-            <span>📥</span> Download PDF
+          <button onclick="downloadDpdPdf()" id="btn-rc-pdf" class="bg-[#1DFB9D] hover:bg-[#49fcb1] text-[#080631] text-xs font-bold px-4 py-2 rounded-full transition shadow-sm inline-flex items-center gap-1.5 font-display">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Download PDF</span>
           </button>
-          <button onclick="downloadDpdDocx()" id="btn-rc-docx" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5">
-            <span>📄</span> Download Word (.docx)
+          <button onclick="downloadDpdDocx()" id="btn-rc-docx" class="bg-[#0F1629] hover:bg-[#26166F] text-white border border-[#1DFB9D]/70 text-xs font-semibold px-4 py-2 rounded-full transition shadow-sm inline-flex items-center gap-1.5 font-display">
+            <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Download Word (.docx)</span>
           </button>
           <button onclick="closeRateCardStudio()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl font-bold px-2">✕</button>
         </div>
@@ -957,29 +985,30 @@
   <!-- ========================================== -->
   <div id="fuel-groups-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+      <div class="px-6 py-4 bg-gradient-to-r from-[#080631] via-[#171B2D] to-[#2F1956] border-b border-[#1DFB9D]/30 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
-            <span>⛽</span> Fuel Surcharge Service Groups
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Read-Only Live Pull</span>
+          <h3 class="font-bold text-white text-base flex items-center gap-2 font-display">
+            <svg class="w-4 h-4 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span>Fuel Surcharge Service Groups</span>
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#1DFB9D]/15 text-[#1DFB9D] border border-[#1DFB9D]/40">Read-Only Live Pull</span>
           </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Group courier services under each rate card header so live Billing API fuel surcharges map cleanly.</p>
+          <p class="text-xs text-indigo-200/80 mt-0.5">Group courier services under each rate card header so live Billing API fuel surcharges map cleanly.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="saveFuelGroups()" id="btn-save-fuel-groups" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-sm">
-            💾 Save Grouping
+          <button onclick="saveFuelGroups()" id="btn-save-fuel-groups" class="px-4 py-1.5 rounded-full bg-[#1DFB9D] hover:bg-[#49fcb1] text-[#080631] text-xs font-bold transition shadow-sm font-display">
+            Save Grouping
           </button>
-          <button onclick="closeFuelGroupsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xl font-bold p-1">✕</button>
+          <button onclick="closeFuelGroupsModal()" class="text-slate-300 hover:text-white text-xl font-bold p-1">✕</button>
         </div>
       </div>
 
       <!-- Live Customer Fuel Pull Bar -->
-      <div class="px-6 py-3 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="px-6 py-3 bg-slate-50 dark:bg-[#0F1629] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-2.5">
           <label class="font-bold text-slate-700 dark:text-slate-300">Live Customer Check:</label>
-          <select id="fg-customer-select" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white max-w-xs"></select>
-          <button onclick="pullLiveCustomerFuel()" id="btn-pull-live-fuel" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">
-            🔍 Pull Live Fuel %
+          <select id="fg-customer-select" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-[#1DFB9D]/40 rounded-full px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white max-w-xs"></select>
+          <button onclick="pullLiveCustomerFuel()" id="btn-pull-live-fuel" class="px-4 py-1.5 rounded-full bg-[#0F1629] hover:bg-[#26166F] text-white border border-[#1DFB9D]/70 font-semibold transition font-display">
+            Pull Live Fuel %
           </button>
         </div>
         <span id="fg-live-status" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400"></span>
