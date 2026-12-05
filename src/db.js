@@ -601,6 +601,21 @@ async function replaceCustomerRates(dcId, ratesList) {
   return ratesList.length;
 }
 
+async function deleteCustomer(dcId) {
+  if (dbDriver === 'postgres') {
+    await pool.query('DELETE FROM staged_rates WHERE customer_dc_id = $1', [dcId]);
+    await pool.query('DELETE FROM customer_rates WHERE customer_dc_id = $1', [dcId]);
+    await pool.query('DELETE FROM customers WHERE dc_id = $1', [dcId]);
+    return true;
+  }
+
+  store.data.staged_rates = (store.data.staged_rates || []).filter(r => r.customer_dc_id !== dcId);
+  store.data.customer_rates = (store.data.customer_rates || []).filter(r => r.customer_dc_id !== dcId);
+  store.data.customers = (store.data.customers || []).filter(c => c.dc_id !== dcId);
+  store.save();
+  return true;
+}
+
 function reloadStore() {
   if (dbDriver === 'json-store' && store) {
     store.load();
@@ -612,5 +627,6 @@ module.exports = {
   query,
   initDb,
   replaceCustomerRates,
+  deleteCustomer,
   reloadStore
 };

@@ -256,6 +256,11 @@
         <span>Fuel Groups</span>
       </button>
 
+      <button onclick="openLeaversModal()" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#FF5351]/15 text-white border border-[#FF5351]/70 hover:border-[#FF5351] px-4 py-2 rounded-full transition font-display">
+        <svg class="w-3.5 h-3.5 text-[#FF5351]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>
+        <span>Potential Leavers</span>
+      </button>
+
       <button onclick="triggerSync()" id="btn-sync" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/45 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
         <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
         <span>Sync API</span>
@@ -1016,6 +1021,65 @@
 
       <div id="fg-groups-container" class="overflow-y-auto p-6 space-y-5 flex-1">
         <div class="text-center py-8 text-slate-400 text-xs">Loading fuel surcharge groups...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: POTENTIAL LEAVERS (>=30D NO INVOICE)-->
+  <!-- ========================================== -->
+  <div id="leavers-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-[#080631] via-[#171B2D] to-[#2F1956] border-b border-[#1DFB9D]/30 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-white text-base flex items-center gap-2 font-display">
+            <svg class="w-4 h-4 text-[#FF5351]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>
+            <span>Potential Leavers (No Invoice >= 1 Month)</span>
+            <span id="leavers-count-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#FF5351]/15 text-[#FF5351] border border-[#FF5351]/40">0 found</span>
+          </h3>
+          <p class="text-xs text-indigo-200/80 mt-0.5">Checks Billing API invoice dates. Mark customers as left or delete them from RateShift records &amp; memory (Billing API is never modified).</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="deleteSelectedLeavers()" id="btn-bulk-delete-leavers" class="hidden px-4 py-1.5 rounded-full bg-[#FF5351] hover:bg-[#ff6c6a] text-white text-xs font-bold transition shadow-sm font-display">
+            Delete Selected (<span id="leavers-selected-count">0</span>)
+          </button>
+          <button onclick="closeLeaversModal()" class="text-slate-300 hover:text-white text-xl font-bold p-1">✕</button>
+        </div>
+      </div>
+
+      <div class="px-6 py-3 bg-slate-50 dark:bg-[#0F1629] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="font-bold text-slate-700 dark:text-slate-300">Dormant Threshold:</label>
+          <select id="leavers-days-select" onchange="loadPotentialLeavers(false)" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-[#1DFB9D]/40 rounded-full px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white">
+            <option value="30" selected>30+ days (1 month)</option>
+            <option value="60">60+ days (2 months)</option>
+            <option value="90">90+ days (3 months)</option>
+            <option value="180">180+ days (6 months)</option>
+          </select>
+          <button onclick="loadPotentialLeavers(true)" id="btn-scan-leavers" class="px-4 py-1.5 rounded-full bg-[#1DFB9D] hover:bg-[#49fcb1] text-[#080631] font-bold transition font-display">
+            Scan Billing API Invoices
+          </button>
+        </div>
+        <span id="leavers-status-text" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400"></span>
+      </div>
+
+      <div class="overflow-y-auto flex-1">
+        <table class="w-full text-xs border-collapse">
+          <thead class="sticky top-0 bg-[#171B2D] text-[#1DFB9D] border-b border-[#1DFB9D]/40">
+            <tr class="text-left font-display">
+              <th class="py-2.5 px-4 w-8"><input type="checkbox" id="leavers-select-all" onchange="toggleSelectAllLeavers(this.checked)" /></th>
+              <th class="py-2.5 px-3">Customer</th>
+              <th class="py-2.5 px-3">Last Invoice</th>
+              <th class="py-2.5 px-3 text-center">Days Dormant</th>
+              <th class="py-2.5 px-3 text-center">Invoices</th>
+              <th class="py-2.5 px-3 text-center">Status</th>
+              <th class="py-2.5 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="leavers-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="7" class="py-8 text-center text-slate-400">Loading potential leavers...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -4395,6 +4459,147 @@
               }).join('')}
             </div>
           </div>
+        `;
+      }).join('');
+    }
+
+    let leaversList = [];
+    let selectedLeaverIds = new Set();
+
+    async function openLeaversModal() {
+      const modal = document.getElementById('leavers-modal');
+      if (modal) modal.classList.remove('hidden');
+      selectedLeaverIds.clear();
+      updateBulkDeleteLeaversBtn();
+      await loadPotentialLeavers(false);
+    }
+
+    function closeLeaversModal() {
+      const modal = document.getElementById('leavers-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function loadPotentialLeavers(refreshFromApi = false) {
+      const days = document.getElementById('leavers-days-select')?.value || '30';
+      const btn = document.getElementById('btn-scan-leavers');
+      const st = document.getElementById('leavers-status-text');
+      const tbody = document.getElementById('leavers-table-body');
+      const oldText = btn ? btn.innerHTML : '';
+
+      if (refreshFromApi && btn) {
+        btn.disabled = true;
+        btn.innerHTML = 'Scanning Billing API...';
+      }
+      if (st) st.textContent = refreshFromApi ? 'Pulling latest invoices from Despatch Cloud...' : 'Loading cached invoice audit...';
+
+      try {
+        const res = await fetch(`/api/customers/potential-leavers?days=${encodeURIComponent(days)}&refresh=${refreshFromApi ? '1' : '0'}`);
+        const data = await res.json();
+        leaversList = Array.isArray(data.leavers) ? data.leavers : [];
+        const badge = document.getElementById('leavers-count-badge');
+        if (badge) badge.textContent = `${leaversList.length} found`;
+        if (st) st.textContent = refreshFromApi ? `Live Billing API scan complete (${leaversList.length} dormant >= ${days}d)` : `Showing ${leaversList.length} customers with no invoice in >= ${days} days`;
+        renderLeaversTable();
+      } catch (e) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-red-500 font-semibold">Failed to load: ${e.message}</td></tr>`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = oldText; }
+      }
+    }
+
+    function toggleSelectAllLeavers(checked) {
+      selectedLeaverIds.clear();
+      if (checked) {
+        for (const c of leaversList) selectedLeaverIds.add(c.dc_id);
+      }
+      renderLeaversTable();
+      updateBulkDeleteLeaversBtn();
+    }
+
+    function toggleLeaverCheckbox(dcId, checked) {
+      if (checked) selectedLeaverIds.add(dcId);
+      else selectedLeaverIds.delete(dcId);
+      updateBulkDeleteLeaversBtn();
+    }
+
+    function updateBulkDeleteLeaversBtn() {
+      const btn = document.getElementById('btn-bulk-delete-leavers');
+      const cnt = document.getElementById('leavers-selected-count');
+      if (cnt) cnt.textContent = String(selectedLeaverIds.size);
+      if (btn) btn.classList.toggle('hidden', selectedLeaverIds.size === 0);
+    }
+
+    async function setLeaverStatus(dcId, status) {
+      await fetch(`/api/customers/${encodeURIComponent(dcId)}/leaver-status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      await loadPotentialLeavers(false);
+    }
+
+    async function deleteSingleLeaver(dcId, name) {
+      if (!confirm(`Delete "${name}" (${dcId}) from RateShift records and memory?\n\nNote: This only removes them from RateShift and does NOT modify the Despatch Cloud Billing API.`)) return;
+      await fetch(`/api/customers/${encodeURIComponent(dcId)}`, { method: 'DELETE' });
+      selectedLeaverIds.delete(dcId);
+      updateBulkDeleteLeaversBtn();
+      await loadPotentialLeavers(false);
+      if (typeof loadCustomers === 'function') loadCustomers();
+    }
+
+    async function deleteSelectedLeavers() {
+      const ids = [...selectedLeaverIds];
+      if (ids.length === 0) return;
+      if (!confirm(`Permanently delete ${ids.length} selected customer(s) from RateShift records and memory?\n\nNote: This only removes them from RateShift and does NOT modify the Despatch Cloud Billing API.`)) return;
+      await fetch('/api/customers/bulk-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dc_ids: ids })
+      });
+      selectedLeaverIds.clear();
+      updateBulkDeleteLeaversBtn();
+      await loadPotentialLeavers(false);
+      if (typeof loadCustomers === 'function') loadCustomers();
+    }
+
+    function renderLeaversTable() {
+      const tbody = document.getElementById('leavers-table-body');
+      if (!tbody) return;
+      if (leaversList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">No dormant customers found for this threshold.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = leaversList.map(c => {
+        const isMarked = c.leaver_status === 'marked';
+        const checked = selectedLeaverIds.has(c.dc_id) ? 'checked' : '';
+        const daysLabel = c.days_since_invoice !== null ? `${c.days_since_invoice}d` : 'Never';
+        const lastDate = c.last_invoice_date ? c.last_invoice_date.slice(0, 10) : 'None';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-2.5 px-4"><input type="checkbox" ${checked} onchange="toggleLeaverCheckbox('${c.dc_id}', this.checked)" /></td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900 dark:text-white">${c.name}</div>
+              <div class="text-[10px] font-mono text-slate-400">${c.dc_id}</div>
+            </td>
+            <td class="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-300">${lastDate}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono ${c.days_since_invoice === null || c.days_since_invoice >= 90 ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}">${daysLabel}</span>
+            </td>
+            <td class="py-2.5 px-3 text-center font-mono text-slate-600 dark:text-slate-300">${c.total_invoices}</td>
+            <td class="py-2.5 px-3 text-center">
+              ${isMarked
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF5351]/15 text-[#FF5351] border border-[#FF5351]/40">Marked Left</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Potential</span>'}
+            </td>
+            <td class="py-2.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+              ${isMarked
+                ? `<button onclick="setLeaverStatus('${c.dc_id}', 'clear')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Unmark</button>`
+                : `<button onclick="setLeaverStatus('${c.dc_id}', 'marked')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-amber-400 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40">Mark Left</button>`}
+              <button onclick="setLeaverStatus('${c.dc_id}', 'dismissed')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[#1DFB9D]/60 text-emerald-700 dark:text-[#1DFB9D] hover:bg-[#1DFB9D]/10">Keep</button>
+              <button onclick="deleteSingleLeaver('${c.dc_id}', '${String(c.name || c.dc_id).replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FF5351] hover:bg-[#ff6c6a] text-white">Delete</button>
+            </td>
+          </tr>
         `;
       }).join('');
     }

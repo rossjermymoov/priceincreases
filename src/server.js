@@ -1283,6 +1283,119 @@ async function ensureRatesForCustomers(customers) {
   }
 }
 
+// 12. Potential Leavers (>=30 days without non-zero invoice) & Local Record Deletion
+async function getLeaverMarksMap() {
+  try {
+    const rows = await db.query("SELECT value FROM campaign_settings WHERE key = 'leaver_marks'");
+    if (rows && rows[0] && rows[0].value) return JSON.parse(rows[0].value);
+  } catch (e) {}
+  return {};
+}
+
+async function saveLeaverMarksMap(map) {
+  const sql = db.usePostgres
+    ? 'INSERT INTO campaign_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value'
+    : 'INSERT OR REPLACE INTO campaign_settings (key, value) VALUES (?, ?)';
+  await db.query(sql, ['leaver_marks', JSON.stringify(map || {})]);
+}
+
+app.get('/api/customers/potential-leavers', async (req, res) => {
+  try {
+    const days = Math.max(1, Number(req.query.days || 30));
+    const refresh = req.query.refresh === '1' || req.query.refresh === 'true';
+
+    let custs = await db.query('SELECT * FROM customers');
+    if (refresh) {
+      await auditCustomerInvoices(custs.filter(c => !c.is_inactive_excluded || c.is_inactive_excluded === 0));
+      custs = await db.query('SELECT * FROM customers');
+    }
+
+    const marks = await getLeaverMarksMap();
+    const cutoffMs = Date.now() - days * 24 * 60 * 60 * 1000;
+    const nowMs = Date.now();
+
+    const leavers = custs
+      .filter(c => !c.is_inactive_excluded || c.is_inactive_excluded === 0)
+      .filter(c => {
+        if (!c.last_invoice_date) return true;
+        return new Date(c.last_invoice_date).getTime() < cutoffMs;
+      })
+      .map(c => {
+        const lastMs = c.last_invoice_date ? new Date(c.last_invoice_date).getTime() : null;
+        const daysSince = lastMs ? Math.floor((nowMs - lastMs) / (24 * 60 * 60 * 1000)) : null;
+        return {
+          dc_id: c.dc_id,
+          name: c.name || c.dc_id,
+          email: c.email || '',
+          last_invoice_date: c.last_invoice_date || null,
+          total_invoices: Number(c.total_invoices || 0),
+          days_since_invoice: daysSince,
+          leaver_status: marks[c.dc_id] || 'potential'
+        };
+      })
+      .filter(c => c.leaver_status !== 'dismissed')
+      .sort((a, b) => (b.days_since_invoice ?? 99999) - (a.days_since_invoice ?? 99999));
+
+    res.json({
+      days_threshold: days,
+      refreshed_from_billing_api: refresh,
+      count: leavers.length,
+      leavers
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/customers/:dcId/leaver-status', async (req, res) => {
+  try {
+    const { dcId } = req.params;
+    const status = req.body?.status || 'marked';
+    const marks = await getLeaverMarksMap();
+    if (status === 'clear') {
+      delete marks[dcId];
+    } else {
+      marks[dcId] = status;
+    }
+    await saveLeaverMarksMap(marks);
+    res.json({ success: true, dc_id: dcId, leaver_status: marks[dcId] || 'potential' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/customers/:dcId', async (req, res) => {
+  try {
+    const { dcId } = req.params;
+    await db.deleteCustomer(dcId);
+    const marks = await getLeaverMarksMap();
+    if (marks[dcId]) {
+      delete marks[dcId];
+      await saveLeaverMarksMap(marks);
+    }
+    res.json({ success: true, deleted_dc_id: dcId, billing_api_mutated: false });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/customers/bulk-delete', async (req, res) => {
+  try {
+    const dcIds = Array.isArray(req.body?.dc_ids) ? req.body.dc_ids : [];
+    const marks = await getLeaverMarksMap();
+    let deletedCount = 0;
+    for (const dcId of dcIds) {
+      await db.deleteCustomer(dcId);
+      if (marks[dcId]) delete marks[dcId];
+      deletedCount++;
+    }
+    await saveLeaverMarksMap(marks);
+    res.json({ success: true, deleted_count: deletedCount, billing_api_mutated: false });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.post('/api/rates/reload-csv', async (req, res) => {
   try {
     const { ingestPrices } = require('../scripts/ingest_prices');
