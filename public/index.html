@@ -1520,7 +1520,7 @@
       if (n.includes('pro carrier') || c === 'pc')
         return { name: 'Pro Carrier', logo: '/logos/procarrier.svg', accent: '#3AB9B9', tag: 'International' };
       if (n.includes('agl') || c === 'agl')
-        return { name: 'AGL', logo: '/logos/agl.png', accent: '#E8611A', tag: 'Logistics' };
+        return { name: 'Yodel (AGL)', logo: '/logos/yodel.svg', accent: '#00A98F', tag: 'Yodel Domestic' };
       if (n.includes('ppi') || c === 'ppi')
         return { name: 'PPI', logo: '/logos/ppi.svg', accent: '#10B981', tag: 'Postage' };
       if (n.includes('api test') || c.includes('api test'))
@@ -4346,7 +4346,11 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ service_groups: fuelGroupsData.service_groups })
         });
-        fuelGroupsData = await res.json();
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data.groups)) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        fuelGroupsData = data;
         renderFuelGroupsBoard();
         const st = document.getElementById('fg-live-status');
         if (st) st.textContent = 'Grouping saved!';

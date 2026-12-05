@@ -79,7 +79,7 @@ function inferDefaultGroupForService(courierCode, serviceName) {
 
   if (c === 'INPOST') return 'inpost';
   if (c === 'YODC2C') return 'yodel_c2c';
-  if (s.includes('xpect') || s.includes('yodel')) return 'yodel_domestic';
+  if (c === 'AGL' || s.includes('xpect') || s.includes('yodel')) return 'yodel_domestic';
   if (c === 'DHL') {
     if (s.includes('international') || s.includes('worldwide')) return 'unassigned';
     return 'dhl_domestic';
@@ -115,8 +115,11 @@ async function getAllCatalogServices() {
         courier_name: courier.name || ''
       };
     })
-    // Royal Mail is API label-fee only (no Moov rates / no fuel surcharge grouping needed)
-    .filter(s => String(s.courier_code || '').toUpperCase() !== 'RM' && !String(s.name || '').toLowerCase().includes('royal mail'))
+    // Royal Mail (API label-fee only) and Pro Carrier (retired) are excluded
+    .filter(s => {
+      const cc = String(s.courier_code || '').toUpperCase();
+      return cc !== 'RM' && cc !== 'PC' && !String(s.name || '').toLowerCase().includes('royal mail');
+    })
     .sort((a, b) => (a.courier_code + a.name).localeCompare(b.courier_code + b.name));
 }
 
@@ -158,7 +161,7 @@ async function saveFuelGroupsConfig(serviceGroups) {
     updated_at: new Date().toISOString()
   });
 
-  const sql = db.usePostgres
+  const sql = db.dbDriver === 'postgres'
     ? 'INSERT INTO campaign_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value'
     : 'INSERT OR REPLACE INTO campaign_settings (key, value) VALUES (?, ?)';
   await db.query(sql, ['fuel_surcharge_groups', payload]);

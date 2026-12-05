@@ -119,9 +119,7 @@ function formatGbp(pence) {
 
 function isYodelDomesticRate(r) {
   const c = (r.courier_code || '').toUpperCase();
-  const s = (r.service_name || '').toLowerCase();
-  if (c === 'YODC2C') return false;
-  return s.includes('xpect') || s.includes('yodel');
+  return c === 'AGL';
 }
 
 function buildYodelRateCardData({
@@ -141,22 +139,19 @@ function buildYodelRateCardData({
     return Math.round(Number(basePence) * (1 + pct / 100));
   };
 
-  // Prefer AGL over PC when both exist, and Mainland / United Kingdom zones
+  // AGL is Yodel Domestic (Pro Carrier / PC is retired)
   const findService = (names) => {
     const isMainland = z => {
       const zl = (z || '').toLowerCase();
       return zl === 'mainland' || zl === 'united kingdom';
     };
-    for (const courierPref of ['AGL', 'PC', null]) {
-      for (const name of names) {
-        const nLower = name.toLowerCase();
-        const hit = yodRates.find(r =>
-          (!courierPref || (r.courier_code || '').toUpperCase() === courierPref) &&
-          (r.service_name || '').toLowerCase() === nLower &&
-          isMainland(r.zone_name)
-        );
-        if (hit) return hit;
-      }
+    for (const name of names) {
+      const nLower = name.toLowerCase();
+      const hit = yodRates.find(r =>
+        (r.service_name || '').toLowerCase() === nLower &&
+        isMainland(r.zone_name)
+      );
+      if (hit) return hit;
     }
     return null;
   };

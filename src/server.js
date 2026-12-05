@@ -66,10 +66,12 @@ async function syncFromBillingApi() {
   const existingCusts = await db.query('SELECT dc_id FROM customers');
   const existingDcIds = new Set(existingCusts.map(c => c.dc_id));
   const isInitialLoad = existingCusts.length === 0;
+  const deletedSet = await getDeletedCustomersSet();
 
-  // Save customers
-  for (const c of customers) {
-    if (!c.dc_id) continue;
+  const keptCustomers = customers.filter(c => c.dc_id && !deletedSet.has(c.dc_id));
+
+  // Save customers (skipping permanently deleted leavers/test accounts)
+  for (const c of keptCustomers) {
     const isNew = !isInitialLoad && !existingDcIds.has(c.dc_id);
     const idCol = db.dbDriver === 'postgres'
       ? 'INSERT INTO customers (id, dc_id, name, email, created_at, billing_period, is_new_customer) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (dc_id) DO UPDATE SET name=EXCLUDED.name, email=EXCLUDED.email, billing_period=EXCLUDED.billing_period'
@@ -94,10 +96,10 @@ async function syncFromBillingApi() {
   }
 
   // Audit customer invoices (12-month inactivity exclusion)
-  const auditResult = await auditCustomerInvoices(customers);
+  const auditResult = await auditCustomerInvoices(keptCustomers);
 
   // Populate baseline rates for active customers
-  const activeCusts = customers.filter(c => c.is_inactive_excluded !== 1);
+  const activeCusts = keptCustomers.filter(c => c.is_inactive_excluded !== 1);
   await ensureRatesForCustomers(activeCusts);
 
   const nowIso = new Date().toISOString();
@@ -1284,6 +1286,25 @@ async function ensureRatesForCustomers(customers) {
 }
 
 // 12. Potential Leavers (>=30 days without non-zero invoice) & Local Record Deletion
+async function getDeletedCustomersSet() {
+  try {
+    const rows = await db.query("SELECT value FROM campaign_settings WHERE key = 'deleted_customers'");
+    if (rows && rows[0] && rows[0].value) return new Set(JSON.parse(rows[0].value));
+  } catch (e) {}
+  return new Set();
+}
+
+async function addDeletedCustomers(dcIds) {
+  const set = await getDeletedCustomersSet();
+  for (const id of dcIds) {
+    if (id) set.add(id);
+  }
+  const sql = db.dbDriver === 'postgres'
+    ? 'INSERT INTO campaign_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value'
+    : 'INSERT OR REPLACE INTO campaign_settings (key, value) VALUES (?, ?)';
+  await db.query(sql, ['deleted_customers', JSON.stringify([...set])]);
+}
+
 async function getLeaverMarksMap() {
   try {
     const rows = await db.query("SELECT value FROM campaign_settings WHERE key = 'leaver_marks'");
@@ -1293,7 +1314,7 @@ async function getLeaverMarksMap() {
 }
 
 async function saveLeaverMarksMap(map) {
-  const sql = db.usePostgres
+  const sql = db.dbDriver === 'postgres'
     ? 'INSERT INTO campaign_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value'
     : 'INSERT OR REPLACE INTO campaign_settings (key, value) VALUES (?, ?)';
   await db.query(sql, ['leaver_marks', JSON.stringify(map || {})]);
@@ -1368,12 +1389,13 @@ app.delete('/api/customers/:dcId', async (req, res) => {
   try {
     const { dcId } = req.params;
     await db.deleteCustomer(dcId);
+    await addDeletedCustomers([dcId]);
     const marks = await getLeaverMarksMap();
     if (marks[dcId]) {
       delete marks[dcId];
       await saveLeaverMarksMap(marks);
     }
-    res.json({ success: true, deleted_dc_id: dcId, billing_api_mutated: false });
+    res.json({ success: true, deleted_dc_id: dcId, permanently_ignored_on_sync: true, billing_api_mutated: false });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -1389,8 +1411,9 @@ app.post('/api/customers/bulk-delete', async (req, res) => {
       if (marks[dcId]) delete marks[dcId];
       deletedCount++;
     }
+    await addDeletedCustomers(dcIds);
     await saveLeaverMarksMap(marks);
-    res.json({ success: true, deleted_count: deletedCount, billing_api_mutated: false });
+    res.json({ success: true, deleted_count: deletedCount, permanently_ignored_on_sync: true, billing_api_mutated: false });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
