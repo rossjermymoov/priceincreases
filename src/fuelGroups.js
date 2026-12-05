@@ -33,6 +33,12 @@ const FUEL_GROUPS = [
     leadServices: ['Yodel C2C', 'Yodel C2C Print in Store']
   },
   {
+    key: 'yodel_domestic',
+    label: 'Yodel Domestic',
+    carrier: 'yodel',
+    leadServices: ['Yodel Xpect Mini 48', 'Yodel Xpect Medium 48', 'Yodel Xpect Mini 24', 'Yodel Xpect Medium 24', 'Xpect Large 48', 'Xpect Large 24']
+  },
+  {
     key: 'dpd_intl_road',
     label: 'DPD International Road',
     carrier: null,
@@ -63,7 +69,8 @@ const CARRIER_TO_FUEL_GROUP = {
   dpddrop: 'dpd_dropoff',
   dhl: 'dhl_domestic',
   inpost: 'inpost',
-  yodc2c: 'yodel_c2c'
+  yodc2c: 'yodel_c2c',
+  yodel: 'yodel_domestic'
 };
 
 function inferDefaultGroupForService(courierCode, serviceName) {
@@ -72,6 +79,7 @@ function inferDefaultGroupForService(courierCode, serviceName) {
 
   if (c === 'INPOST') return 'inpost';
   if (c === 'YODC2C') return 'yodel_c2c';
+  if (s.includes('xpect') || s.includes('yodel')) return 'yodel_domestic';
   if (c === 'DHL') {
     if (s.includes('international') || s.includes('worldwide')) return 'unassigned';
     return 'dhl_domestic';

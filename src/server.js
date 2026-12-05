@@ -10,6 +10,7 @@ const { buildDhlRateCardData, generateDhlRateCardDocxBuffer, generateDhlRateCard
 const { buildInpostRateCardData, generateInpostRateCardDocxBuffer, generateInpostRateCardPdfBuffer } = require('./rateCardInpost');
 const { buildYodelC2cRateCardData, generateYodelC2cRateCardDocxBuffer, generateYodelC2cRateCardPdfBuffer } = require('./rateCardYodelC2c');
 const { buildDpdDropRateCardData, generateDpdDropRateCardDocxBuffer, generateDpdDropRateCardPdfBuffer } = require('./rateCardDpdDrop');
+const { buildYodelRateCardData, generateYodelRateCardDocxBuffer, generateYodelRateCardPdfBuffer, isYodelDomesticRate } = require('./rateCardYodel');
 const { getFuelGroupsConfig, saveFuelGroupsConfig, fetchCustomerLiveFuelSurcharges, resolveFuelSurchargeDisplay } = require('./fuelGroups');
 
 const app = express();
@@ -1010,6 +1011,12 @@ const RATE_CARD_BUILDERS = {
     toDocx: generateDpdDropRateCardDocxBuffer,
     toPdf: generateDpdDropRateCardPdfBuffer,
     prefix: 'Moov_Parcel_DPD_Parcelshop_Rate_Sheet'
+  },
+  yodel: {
+    build: buildYodelRateCardData,
+    toDocx: generateYodelRateCardDocxBuffer,
+    toPdf: generateYodelRateCardPdfBuffer,
+    prefix: 'Moov_Parcel_Yodel_Domestic_Rate_Sheet'
   }
 };
 
@@ -1128,12 +1135,14 @@ app.get('/api/rate-card-carriers/:dcId', async (req, res) => {
     const hasDhl = rows.some(r => (r.courier_code || '').toUpperCase() === 'DHL');
     const hasInpost = rows.some(r => (r.courier_code || '').toUpperCase() === 'INPOST');
     const hasYod = rows.some(r => (r.courier_code || '').toUpperCase() === 'YODC2C');
+    const hasYodelDom = rows.some(isYodelDomesticRate);
 
     if (hasDpdDom) available.push({ key: 'dpd', label: 'DPD Domestic' });
     if (hasDpdDrop) available.push({ key: 'dpddrop', label: 'DPD Drop to Shop (Parcelshop)' });
     if (hasDhl) available.push({ key: 'dhl', label: 'DHL Domestic' });
     if (hasInpost) available.push({ key: 'inpost', label: 'InPost Domestic' });
     if (hasYod) available.push({ key: 'yodc2c', label: 'Yodel C2C (Parcelshop)' });
+    if (hasYodelDom) available.push({ key: 'yodel', label: 'Yodel Domestic (Xpect)' });
 
     res.json({ dc_id: dcId, carriers: available });
   } catch (err) {
