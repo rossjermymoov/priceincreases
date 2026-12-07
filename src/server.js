@@ -12,6 +12,8 @@ const { buildYodelC2cRateCardData, generateYodelC2cRateCardDocxBuffer, generateY
 const { buildDpdDropRateCardData, generateDpdDropRateCardDocxBuffer, generateDpdDropRateCardPdfBuffer } = require('./rateCardDpdDrop');
 const { buildYodelRateCardData, generateYodelRateCardDocxBuffer, generateYodelRateCardPdfBuffer, isYodelDomesticRate } = require('./rateCardYodel');
 const { getFuelGroupsConfig, saveFuelGroupsConfig, fetchCustomerLiveFuelSurcharges, resolveFuelSurchargeDisplay } = require('./fuelGroups');
+const { getTeamUsers, inviteTeamUser, acceptTeamInvite, removeTeamUser, logAuditAction, getAuditLogs } = require('./teamAudit');
+const { getFuelComplianceConfig, saveFuelComplianceConfig, runFuelComplianceScan } = require('./fuelAudit');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -353,6 +355,7 @@ app.post('/api/rules', async (req, res) => {
         : 'INSERT OR REPLACE INTO campaign_settings (key, value) VALUES (?, ?)';
       await db.query(upsertSql, ['cutoff_date', cutoffDate]);
     }
+    await logAuditAction(req, 'PRICING_RULES_UPDATED', 'RULES', `Updated ${Array.isArray(rules) ? rules.length : 0} carrier rules${cutoffDate ? ` (cutoff ${cutoffDate})` : ''}`);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1103,6 +1106,7 @@ app.get('/api/fuel-groups', async (req, res) => {
 app.post('/api/fuel-groups', async (req, res) => {
   try {
     const updated = await saveFuelGroupsConfig(req.body?.service_groups || {});
+    await logAuditAction(req, 'FUEL_GROUPS_UPDATED', 'FUEL_GROUPS', 'Updated service-to-fuel-group assignments');
     res.json(updated);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1379,6 +1383,7 @@ app.post('/api/customers/:dcId/leaver-status', async (req, res) => {
       marks[dcId] = status;
     }
     await saveLeaverMarksMap(marks);
+    await logAuditAction(req, 'LEAVER_STATUS_CHANGED', dcId, `Set leaver status to "${status}"`);
     res.json({ success: true, dc_id: dcId, leaver_status: marks[dcId] || 'potential' });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1395,6 +1400,7 @@ app.delete('/api/customers/:dcId', async (req, res) => {
       delete marks[dcId];
       await saveLeaverMarksMap(marks);
     }
+    await logAuditAction(req, 'CUSTOMER_DELETED', dcId, `Permanently removed ${dcId} from RateShift records & sync`);
     res.json({ success: true, deleted_dc_id: dcId, permanently_ignored_on_sync: true, billing_api_mutated: false });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1413,7 +1419,89 @@ app.post('/api/customers/bulk-delete', async (req, res) => {
     }
     await addDeletedCustomers(dcIds);
     await saveLeaverMarksMap(marks);
+    await logAuditAction(req, 'CUSTOMERS_BULK_DELETED', `${deletedCount}_CUSTOMERS`, `Deleted ${deletedCount} customers: ${dcIds.join(', ')}`);
     res.json({ success: true, deleted_count: deletedCount, permanently_ignored_on_sync: true, billing_api_mutated: false });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 13. Team Users, Invites & Audit Trail
+app.get('/api/users', async (req, res) => {
+  try {
+    res.json({ users: await getTeamUsers() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/users/invite', async (req, res) => {
+  try {
+    const { name, email, role } = req.body || {};
+    const user = await inviteTeamUser({ name, email, role });
+    const origin = `${req.protocol}://${req.get('host')}`;
+    const invite_url = `${origin}/?invite=${encodeURIComponent(user.invite_token)}`;
+    await logAuditAction(req, 'USER_INVITED', user.email, `Invited ${user.name} (${user.email}) as ${user.role}`);
+    res.json({ success: true, user, invite_url });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/users/accept-invite', async (req, res) => {
+  try {
+    const { token } = req.body || {};
+    const user = await acceptTeamInvite(token);
+    await logAuditAction(req, 'USER_JOINED', user.email, `${user.name} (${user.email}) accepted invite`);
+    res.json({ success: true, user });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/users/:id', async (req, res) => {
+  try {
+    const removed = await removeTeamUser(req.params.id);
+    await logAuditAction(req, 'USER_REMOVED', removed.email, `Removed team user ${removed.name} (${removed.email})`);
+    res.json({ success: true, removed });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/team-audit-logs', async (req, res) => {
+  try {
+    res.json({ logs: await getAuditLogs() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 14. Fuel Surcharge Compliance Audit (Old vs New Customer Expected % by Group)
+app.get('/api/fuel-audit/rules', async (req, res) => {
+  try {
+    res.json(await getFuelComplianceConfig());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/fuel-audit/rules', async (req, res) => {
+  try {
+    const saved = await saveFuelComplianceConfig(req.body || {});
+    await logAuditAction(req, 'FUEL_AUDIT_RULES_SAVED', 'FUEL_AUDIT', `Updated fuel compliance rules (new customer cutoff ${saved.new_customer_cutoff_date})`);
+    res.json(saved);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/fuel-audit/scan', async (req, res) => {
+  try {
+    const config = req.body?.config || null;
+    const report = await runFuelComplianceScan(config);
+    await logAuditAction(req, 'FUEL_COMPLIANCE_SCAN', 'FUEL_AUDIT', `Scanned ${report.scanned_customers} customers; found ${report.total_exceptions} exceptions`);
+    res.json(report);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
