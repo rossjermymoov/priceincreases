@@ -1507,6 +1507,85 @@ app.post('/api/fuel-audit/scan', async (req, res) => {
   }
 });
 
+app.post('/api/fuel-audit/push', async (req, res) => {
+  try {
+    const updates = Array.isArray(req.body?.updates) ? req.body.updates : [];
+    const dryRun = Boolean(req.body?.dry_run);
+    if (updates.length === 0) {
+      return res.status(400).json({ error: 'No fuel surcharge updates selected.' });
+    }
+
+    const lockRow = await db.query("SELECT value FROM campaign_settings WHERE key = 'safety_lock'");
+    const isLocked = !lockRow[0] || lockRow[0].value !== 'UNLOCKED';
+    const hasLiveCustomer = updates.some(u => !String(u.dc_id || '').toLowerCase().includes('test'));
+
+    if (!dryRun && isLocked && hasLiveCustomer) {
+      return res.status(403).json({
+        error: 'Deployment Blocked: System Safety Lock is ACTIVE (LOCKED). Please unlock the Safety Lock at the top of the dashboard before pushing live fuel surcharge changes to the Billing API.'
+      });
+    }
+
+    const results = [];
+    let pushedCount = 0;
+    let failedCount = 0;
+
+    for (const u of updates) {
+      const dcId = String(u.dc_id || '').trim();
+      const targetPct = Number(u.target_percent);
+      const serviceIds = Array.isArray(u.service_ids) ? u.service_ids.map(Number).filter(n => !isNaN(n)) : [];
+
+      if (!dcId || isNaN(targetPct) || serviceIds.length === 0) {
+        failedCount++;
+        results.push({ dc_id: dcId, group_key: u.group_key, ok: false, error: 'Missing dc_id, target_percent, or service_ids' });
+        continue;
+      }
+
+      const payloadPrices = serviceIds.map(sid => ({
+        service_id: sid,
+        fuel_surcharge_percent: targetPct
+      }));
+
+      if (dryRun) {
+        pushedCount++;
+        results.push({ dc_id: dcId, group_key: u.group_key, target_percent: targetPct, service_count: payloadPrices.length, ok: true, dry_run: true });
+        continue;
+      }
+
+      try {
+        const apiRes = await billingApi.updateFuelSurcharges(dcId, payloadPrices);
+        pushedCount++;
+        results.push({ dc_id: dcId, group_key: u.group_key, target_percent: targetPct, service_count: payloadPrices.length, ok: true, apiRes });
+        await logAuditAction(
+          req,
+          'FUEL_SURCHARGE_PUSHED',
+          dcId,
+          `Updated ${u.group_label || u.group_key} (${serviceIds.length} services) to ${targetPct}% in Billing API`
+        );
+      } catch (err) {
+        failedCount++;
+        results.push({ dc_id: dcId, group_key: u.group_key, target_percent: targetPct, ok: false, error: err.message });
+        await logAuditAction(
+          req,
+          'FUEL_SURCHARGE_PUSH_FAILED',
+          dcId,
+          `Failed to update ${u.group_label || u.group_key} to ${targetPct}%: ${err.message}`,
+          'FAILED'
+        );
+      }
+    }
+
+    res.json({
+      success: failedCount === 0,
+      dry_run: dryRun,
+      pushed_count: pushedCount,
+      failed_count: failedCount,
+      results
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.post('/api/rates/reload-csv', async (req, res) => {
   try {
     const { ingestPrices } = require('../scripts/ingest_prices');

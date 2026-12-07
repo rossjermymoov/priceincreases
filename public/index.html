@@ -244,42 +244,17 @@
       </div>
     </div>
 
-    <!-- Actions Bar (Moov Parcel Pill System) -->
-    <div class="flex flex-wrap items-center gap-2">
+    <!-- Actions Bar (Clean Moov Parcel Pill System) -->
+    <div class="flex flex-wrap items-center gap-2.5">
       <button onclick="openRateCardStudio('MOOV-0144')" class="inline-flex items-center gap-2 text-xs font-bold bg-[#1DFB9D] hover:bg-[#49fcb1] text-[#080631] px-4 py-2 rounded-full transition shadow-md shadow-[#1DFB9D]/20 font-display">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         <span>2027 Rate Card Studio</span>
       </button>
 
-      <button onclick="openFuelGroupsModal()" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/70 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
-        <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-        <span>Fuel Groups</span>
+      <button onclick="openSettingsModal()" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/70 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
+        <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
       </button>
-
-      <button onclick="openFuelAuditModal()" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/70 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
-        <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span>Fuel Audit</span>
-      </button>
-
-      <button onclick="openLeaversModal()" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#FF5351]/15 text-white border border-[#FF5351]/70 hover:border-[#FF5351] px-4 py-2 rounded-full transition font-display">
-        <svg class="w-3.5 h-3.5 text-[#FF5351]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>
-        <span>Potential Leavers</span>
-      </button>
-
-      <button onclick="openTeamAuditModal()" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/45 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
-        <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span id="header-active-user-label">Team &amp; Audit</span>
-      </button>
-
-      <button onclick="triggerSync()" id="btn-sync" class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/45 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
-        <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-        <span>Sync API</span>
-      </button>
-
-      <a href="/api/export-csv" download class="inline-flex items-center gap-2 text-xs font-semibold bg-[#0F1629]/85 hover:bg-[#1DFB9D]/15 text-white border border-[#1DFB9D]/45 hover:border-[#1DFB9D] px-4 py-2 rounded-full transition font-display">
-        <svg class="w-3.5 h-3.5 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Export CSV</span>
-      </a>
 
       <div class="inline-flex items-center gap-2 text-xs font-semibold bg-[#1DFB9D]/10 border border-[#1DFB9D]/35 text-[#1DFB9D] px-3.5 py-2 rounded-full">
         <span class="w-2 h-2 rounded-full bg-[#1DFB9D] animate-pulse"></span>
@@ -1095,6 +1070,56 @@
   </div>
 
   <!-- ========================================== -->
+  <!-- MODAL: SETTINGS & ADMIN TOOLS              -->
+  <!-- ========================================== -->
+  <div id="settings-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-[#080631] via-[#171B2D] to-[#2F1956] border-b border-[#1DFB9D]/30 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-white text-base flex items-center gap-2 font-display">
+            <svg class="w-4 h-4 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>RateShift Settings &amp; Admin Tools</span>
+          </h3>
+          <p class="text-xs text-indigo-200/80 mt-0.5">Signed in as <span id="settings-active-user" class="text-[#1DFB9D] font-bold">Gregg Harrison</span></p>
+        </div>
+        <button onclick="closeSettingsModal()" class="text-slate-300 hover:text-white text-xl font-bold p-1">✕</button>
+      </div>
+
+      <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <button onclick="closeSettingsModal(); openFuelGroupsModal();" class="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#1DFB9D] bg-slate-50 dark:bg-[#0F1629] transition group">
+          <div class="font-bold text-sm text-[#26166F] dark:text-[#1DFB9D] font-display">Fuel Surcharge Groups</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Group courier services under DPD Domestic, DPD Drop Off, DHL, InPost, Yodel, and UPS headers.</p>
+        </button>
+
+        <button onclick="closeSettingsModal(); openFuelAuditModal();" class="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#1DFB9D] bg-slate-50 dark:bg-[#0F1629] transition group">
+          <div class="font-bold text-sm text-[#26166F] dark:text-[#1DFB9D] font-display">Fuel Compliance Audit</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Flag customers not on your valid old/new fuel rates (e.g. 7.9% or 9.5%) or below threshold.</p>
+        </button>
+
+        <button onclick="closeSettingsModal(); openLeaversModal();" class="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#FF5351] bg-slate-50 dark:bg-[#0F1629] transition group">
+          <div class="font-bold text-sm text-[#FF5351] font-display">Potential Leavers</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Find customers with no invoice in 30+ days, mark them left, or delete test/departed accounts.</p>
+        </button>
+
+        <button onclick="closeSettingsModal(); openTeamAuditModal();" class="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#1DFB9D] bg-slate-50 dark:bg-[#0F1629] transition group">
+          <div class="font-bold text-sm text-[#26166F] dark:text-[#1DFB9D] font-display">Team Users &amp; Audit Trail</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Invite colleagues, switch active user session, and inspect the full change audit log.</p>
+        </button>
+
+        <button onclick="closeSettingsModal(); triggerSync();" id="btn-sync" class="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#1DFB9D] bg-slate-50 dark:bg-[#0F1629] transition">
+          <div class="font-bold text-sm text-slate-900 dark:text-white font-display">Sync Despatch Cloud API</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Refresh customers, couriers, and services from the Billing API (skipping deleted accounts).</p>
+        </button>
+
+        <a href="/api/export-csv" download onclick="closeSettingsModal()" class="block text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#1DFB9D] bg-slate-50 dark:bg-[#0F1629] transition">
+          <div class="font-bold text-sm text-slate-900 dark:text-white font-display">Export Diff CSV</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Download the full rate increase comparison spreadsheet across active customers.</p>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
   <!-- MODAL: FUEL SURCHARGE COMPLIANCE AUDIT     -->
   <!-- ========================================== -->
   <div id="fuel-audit-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -1106,7 +1131,7 @@
             <span>Fuel Surcharge Compliance Audit (Old vs. New Customers)</span>
             <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#1DFB9D]/15 text-[#1DFB9D] border border-[#1DFB9D]/40">Read-Only Scan</span>
           </h3>
-          <p class="text-xs text-indigo-200/80 mt-0.5">Set what Old (existing) vs. New customers should be paying per Fuel Group, then list everyone who doesn't match or is below threshold.</p>
+          <p class="text-xs text-indigo-200/80 mt-0.5">Customers on either the Valid Old Rate (e.g. 7.9%) or Valid New Rate (e.g. 9.5%) pass cleanly; anyone on a different rate is flagged.</p>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="saveFuelAuditRules()" id="btn-save-fuel-audit" class="px-4 py-1.5 rounded-full bg-[#0F1629] hover:bg-[#26166F] text-white border border-[#1DFB9D]/70 text-xs font-semibold transition font-display">
@@ -1137,8 +1162,8 @@
               <tr class="text-left font-display">
                 <th class="py-2 px-3 w-12 text-center">Check</th>
                 <th class="py-2 px-3">Fuel Group</th>
-                <th class="py-2 px-3 text-center">Old Customers Expected %</th>
-                <th class="py-2 px-3 text-center">New Customers Expected %</th>
+                <th class="py-2 px-3 text-center">Valid Old Rate %</th>
+                <th class="py-2 px-3 text-center">Valid New Rate %</th>
                 <th class="py-2 px-3 text-center">Flag If Less Than (%)</th>
               </tr>
             </thead>
@@ -1146,25 +1171,38 @@
           </table>
         </div>
 
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="font-bold text-sm text-[#26166F] dark:text-[#1DFB9D] font-display">Mismatched / Under-Threshold Customers</h4>
-            <span id="fa-scan-status" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Configure rules above and click Run Live Compliance Scan.</span>
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-sm text-[#26166F] dark:text-[#1DFB9D] font-display">Mismatched / Under-Threshold Customers</h4>
+              <span id="fa-scan-status" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Configure rules above and click Run Live Compliance Scan.</span>
+            </div>
+            <div id="fa-bulk-push-bar" class="hidden flex flex-wrap items-center gap-2 bg-slate-50 dark:bg-[#0F1629] px-3 py-2 rounded-xl border border-[#1DFB9D]/40 text-xs">
+              <label class="font-bold text-slate-700 dark:text-slate-200">Set Selected To:</label>
+              <input type="number" id="fa-push-target-pct" step="0.1" value="7.9" class="w-16 text-center bg-white dark:bg-slate-800 border border-slate-300 dark:border-[#1DFB9D]/50 rounded-full px-2 py-1 font-mono font-bold text-slate-900 dark:text-white" />
+              <span class="font-mono text-slate-400">%</span>
+              <button type="button" onclick="document.getElementById('fa-push-target-pct').value='7.9'" class="px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700 text-[11px] font-bold hover:border-[#1DFB9D]">7.9%</button>
+              <button type="button" onclick="document.getElementById('fa-push-target-pct').value='9.5'" class="px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700 text-[11px] font-bold hover:border-[#1DFB9D]">9.5%</button>
+              <button onclick="pushSelectedFuelUpdates()" id="btn-push-fuel-updates" class="px-4 py-1.5 rounded-full bg-[#FF5351] hover:bg-[#ff6c6a] text-white font-bold transition font-display">
+                Push Selected (<span id="fa-selected-count">0</span>) to Billing API
+              </button>
+            </div>
           </div>
           <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
             <table class="w-full text-xs border-collapse">
               <thead class="bg-[#171B2D] text-[#1DFB9D] border-b border-[#1DFB9D]/40">
                 <tr class="text-left font-display">
+                  <th class="py-2 px-3 w-8"><input type="checkbox" id="fa-select-all" onchange="toggleAllFuelAuditRows(this.checked)" /></th>
                   <th class="py-2 px-3">Customer</th>
                   <th class="py-2 px-3 text-center">Segment</th>
                   <th class="py-2 px-3">Fuel Group</th>
                   <th class="py-2 px-3 text-right">Live %</th>
-                  <th class="py-2 px-3 text-right">Expected %</th>
+                  <th class="py-2 px-3 text-right">Allowed %</th>
                   <th class="py-2 px-3">Reason / Gap</th>
                 </tr>
               </thead>
               <tbody id="fa-results-body" class="divide-y divide-slate-100 dark:divide-slate-800">
-                <tr><td colspan="6" class="py-6 text-center text-slate-400">No scan run yet.</td></tr>
+                <tr><td colspan="7" class="py-6 text-center text-slate-400">No scan run yet.</td></tr>
               </tbody>
             </table>
           </div>
@@ -4774,10 +4812,23 @@
       return { id: 'usr-owner', name: 'Gregg Harrison', email: 'gregg@moovparcel.co.uk', role: 'Admin' };
     }
 
+    function openSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      if (modal) modal.classList.remove('hidden');
+      const u = getActiveUser();
+      const el = document.getElementById('settings-active-user');
+      if (el) el.textContent = `${u.name} (${u.email})`;
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     function setActiveUser(u) {
       localStorage.setItem('moov_active_user', JSON.stringify(u));
-      const lbl = document.getElementById('header-active-user-label');
-      if (lbl) lbl.textContent = `${u.name.split(' ')[0]} · Audit`;
+      const el = document.getElementById('settings-active-user');
+      if (el) el.textContent = `${u.name} (${u.email})`;
     }
 
     (function patchFetchWithActor() {
@@ -4897,10 +4948,68 @@
       if (st) st.textContent = 'Rules saved!';
     }
 
+    let selectedFuelAuditKeys = new Set();
+
+    function fuelAuditRowKey(ex) {
+      return `${ex.dc_id}::${ex.group_key}`;
+    }
+
+    function updateFuelAuditSelectionUi() {
+      const cnt = document.getElementById('fa-selected-count');
+      const bar = document.getElementById('fa-bulk-push-bar');
+      if (cnt) cnt.textContent = String(selectedFuelAuditKeys.size);
+      if (bar) bar.classList.toggle('hidden', !fuelAuditLastReport || (fuelAuditLastReport.exceptions || []).length === 0);
+    }
+
+    function toggleAllFuelAuditRows(checked) {
+      selectedFuelAuditKeys.clear();
+      if (checked && fuelAuditLastReport?.exceptions) {
+        for (const ex of fuelAuditLastReport.exceptions) selectedFuelAuditKeys.add(fuelAuditRowKey(ex));
+      }
+      renderFuelAuditResults();
+    }
+
+    function toggleFuelAuditRow(key, checked) {
+      if (checked) selectedFuelAuditKeys.add(key);
+      else selectedFuelAuditKeys.delete(key);
+      updateFuelAuditSelectionUi();
+    }
+
+    function renderFuelAuditResults() {
+      const tbody = document.getElementById('fa-results-body');
+      const exceptions = fuelAuditLastReport?.exceptions || [];
+      if (!tbody) return;
+      if (exceptions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-emerald-600 font-bold">All checked customers match your expected fuel surcharge rules!</td></tr>';
+        updateFuelAuditSelectionUi();
+        return;
+      }
+      tbody.innerHTML = exceptions.map(ex => {
+        const rk = fuelAuditRowKey(ex);
+        const isChecked = selectedFuelAuditKeys.has(rk) ? 'checked' : '';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-2 px-3"><input type="checkbox" ${isChecked} onchange="toggleFuelAuditRow('${rk.replace(/'/g, "\\'")}', this.checked)" /></td>
+            <td class="py-2 px-3">
+              <div class="font-bold text-slate-900 dark:text-white">${ex.name}</div>
+              <div class="text-[10px] font-mono text-slate-400">${ex.dc_id} · Created ${ex.created_at || 'N/A'} (${ex.services?.length || 0} svcs)</div>
+            </td>
+            <td class="py-2 px-3 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ex.segment === 'New' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-700'}">${ex.segment}</span>
+            </td>
+            <td class="py-2 px-3 font-semibold text-slate-800 dark:text-slate-200">${ex.group_label}</td>
+            <td class="py-2 px-3 text-right font-mono font-bold text-[#FF5351]">${ex.live_percent}%</td>
+            <td class="py-2 px-3 text-right font-mono font-bold text-emerald-600">${ex.expected_percent ? ex.expected_percent + '%' : '—'}</td>
+            <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">${ex.reason}</td>
+          </tr>
+        `;
+      }).join('');
+      updateFuelAuditSelectionUi();
+    }
+
     async function runFuelAuditScan() {
       const btn = document.getElementById('btn-run-fuel-audit');
       const st = document.getElementById('fa-scan-status');
-      const tbody = document.getElementById('fa-results-body');
       const oldText = btn ? btn.innerHTML : '';
       if (btn) { btn.disabled = true; btn.innerHTML = 'Scanning Billing API...'; }
       if (st) st.textContent = 'Scanning live customer fuel surcharges across Despatch Cloud...';
@@ -4914,31 +5023,58 @@
         });
         const report = await res.json();
         fuelAuditLastReport = report;
+        selectedFuelAuditKeys.clear();
+        const selectAll = document.getElementById('fa-select-all');
+        if (selectAll) selectAll.checked = false;
         if (st) st.textContent = `Scanned ${report.scanned_customers} active customers — ${report.total_exceptions} exception(s) found.`;
         const expBtn = document.getElementById('btn-export-fuel-audit');
         if (expBtn) expBtn.classList.toggle('hidden', report.exceptions.length === 0);
-
-        if (!report.exceptions || report.exceptions.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-emerald-600 font-bold">All checked customers match your expected fuel surcharge rules!</td></tr>';
-          return;
-        }
-        tbody.innerHTML = report.exceptions.map(ex => `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-            <td class="py-2 px-3">
-              <div class="font-bold text-slate-900 dark:text-white">${ex.name}</div>
-              <div class="text-[10px] font-mono text-slate-400">${ex.dc_id} · Created ${ex.created_at || 'N/A'}</div>
-            </td>
-            <td class="py-2 px-3 text-center">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ex.segment === 'New' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-700'}">${ex.segment}</span>
-            </td>
-            <td class="py-2 px-3 font-semibold text-slate-800 dark:text-slate-200">${ex.group_label}</td>
-            <td class="py-2 px-3 text-right font-mono font-bold text-[#FF5351]">${ex.live_percent}%</td>
-            <td class="py-2 px-3 text-right font-mono font-bold text-emerald-600">${ex.expected_percent !== null ? ex.expected_percent + '%' : '—'}</td>
-            <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">${ex.reason}</td>
-          </tr>
-        `).join('');
+        renderFuelAuditResults();
       } catch (e) {
         if (st) st.textContent = `Error: ${e.message}`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = oldText; }
+      }
+    }
+
+    async function pushSelectedFuelUpdates() {
+      const exceptions = fuelAuditLastReport?.exceptions || [];
+      const chosen = exceptions.filter(ex => selectedFuelAuditKeys.has(fuelAuditRowKey(ex)));
+      if (chosen.length === 0) {
+        alert('Please select at least one customer row to update.');
+        return;
+      }
+      const targetPct = parseFloat(document.getElementById('fa-push-target-pct')?.value);
+      if (isNaN(targetPct) || targetPct < 0) {
+        alert('Please enter a valid target fuel percentage.');
+        return;
+      }
+      if (!confirm(`Physically update ${chosen.length} selected customer fuel group(s) to ${targetPct}% in the Despatch Cloud Billing API?\n\nThis will update all services in each selected group.`)) return;
+
+      const btn = document.getElementById('btn-push-fuel-updates');
+      const st = document.getElementById('fa-scan-status');
+      const oldText = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = 'Pushing to Billing API...'; }
+
+      try {
+        const updates = chosen.map(ex => ({
+          dc_id: ex.dc_id,
+          group_key: ex.group_key,
+          group_label: ex.group_label,
+          target_percent: targetPct,
+          service_ids: (ex.services || []).map(s => s.service_id)
+        }));
+        const res = await fetch('/api/fuel-audit/push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ updates })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (st) st.textContent = `Updated ${data.pushed_count} customer group(s) to ${targetPct}% in Billing API (${data.failed_count} failed). Re-scanning...`;
+        await runFuelAuditScan();
+      } catch (e) {
+        alert('Fuel Surcharge Push Blocked / Failed:\n\n' + e.message);
       } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = oldText; }
       }

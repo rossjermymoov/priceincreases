@@ -13,7 +13,7 @@ function buildDefaultFuelComplianceConfig() {
     };
   }
   return {
-    new_customer_cutoff_date: '2026-01-01',
+    new_customer_cutoff_date: '2026-09-01',
     rules,
     updated_at: null
   };
@@ -74,26 +74,26 @@ async function runFuelComplianceScan(overrideConfig = null) {
         scannedCount++;
 
         const createdMs = cust.created_at ? new Date(cust.created_at).getTime() : 0;
-        const isNew = createdMs >= cutoffMs;
-        const segment = isNew ? 'New' : 'Old';
+        const segment = createdMs >= cutoffMs ? 'New' : 'Old';
 
         for (const g of enabledGroups) {
           const rule = config.rules[g.key];
           const groupData = live.by_group?.[g.key];
           if (!groupData || groupData.services.length === 0) continue;
 
-          const expectedRaw = isNew ? rule.new_expected_pct : rule.old_expected_pct;
-          const expectedPct = expectedRaw !== null && expectedRaw !== undefined && expectedRaw !== '' ? Number(expectedRaw) : null;
+          const oldPct = rule.old_expected_pct !== null && rule.old_expected_pct !== undefined && rule.old_expected_pct !== '' ? Number(rule.old_expected_pct) : null;
+          const newPct = rule.new_expected_pct !== null && rule.new_expected_pct !== undefined && rule.new_expected_pct !== '' ? Number(rule.new_expected_pct) : null;
           const minThresh = rule.min_threshold_pct !== null && rule.min_threshold_pct !== undefined && rule.min_threshold_pct !== '' ? Number(rule.min_threshold_pct) : null;
 
+          const allowed = [oldPct, newPct].filter(v => v !== null && !isNaN(v));
           const livePct = groupData.percent;
           const reasons = [];
 
           if (minThresh !== null && livePct < minThresh - 0.001) {
             reasons.push(`Below min ${minThresh}%`);
           }
-          if (expectedPct !== null && Math.abs(livePct - expectedPct) > 0.001) {
-            reasons.push(`Expected ${expectedPct}% (${segment})`);
+          if (allowed.length > 0 && !allowed.some(v => Math.abs(livePct - v) <= 0.001)) {
+            reasons.push(`Not on ${allowed.map(v => v + '%').join(' or ')}`);
           }
           if (groupData.mixed) {
             reasons.push('Mixed service % in group');
@@ -108,9 +108,8 @@ async function runFuelComplianceScan(overrideConfig = null) {
               group_key: g.key,
               group_label: g.label,
               live_percent: livePct,
-              expected_percent: expectedPct,
+              expected_percent: allowed.length > 0 ? allowed.join('% / ') : null,
               min_threshold_pct: minThresh,
-              diff_pct: expectedPct !== null ? Number((livePct - expectedPct).toFixed(2)) : null,
               reason: reasons.join(' · '),
               services: groupData.services
             });
