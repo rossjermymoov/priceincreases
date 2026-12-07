@@ -1080,7 +1080,7 @@
             <svg class="w-4 h-4 text-[#1DFB9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span>RateShift Settings &amp; Admin Tools</span>
           </h3>
-          <p class="text-xs text-indigo-200/80 mt-0.5">Signed in as <span id="settings-active-user" class="text-[#1DFB9D] font-bold">Gregg Harrison</span></p>
+          <p class="text-xs text-indigo-200/80 mt-0.5">Signed in as <span id="settings-active-user" class="text-[#1DFB9D] font-bold">Ross Jermy</span></p>
         </div>
         <button onclick="closeSettingsModal()" class="text-slate-300 hover:text-white text-xl font-bold p-1">✕</button>
       </div>
@@ -4818,11 +4818,16 @@
 
     // ---------- Active User Session + Automatic Audit Actor Headers ----------
     function getActiveUser() {
+      const owner = { id: 'usr-owner', name: 'Ross Jermy', email: 'ross.jermy@moovparcel.co.uk', role: 'Admin' };
       try {
         const raw = localStorage.getItem('moov_active_user');
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.email !== 'gregg@moovparcel.co.uk') return parsed;
+          localStorage.setItem('moov_active_user', JSON.stringify(owner));
+        }
       } catch (e) {}
-      return { id: 'usr-owner', name: 'Gregg Harrison', email: 'gregg@moovparcel.co.uk', role: 'Admin' };
+      return owner;
     }
 
     function openSettingsModal() {
@@ -4851,8 +4856,8 @@
         const url = typeof input === 'string' ? input : input?.url || '';
         if (url.startsWith('/api/')) {
           const headers = new Headers(init.headers || {});
-          headers.set('X-Actor-Name', u.name || 'Gregg Harrison');
-          headers.set('X-Actor-Email', u.email || 'gregg@moovparcel.co.uk');
+          headers.set('X-Actor-Name', u.name || 'Ross Jermy');
+          headers.set('X-Actor-Email', u.email || 'ross.jermy@moovparcel.co.uk');
           return origFetch(input, { ...init, headers });
         }
         return origFetch(input, init);

@@ -3,8 +3,8 @@ const db = require('./db');
 
 const DEFAULT_OWNER = {
   id: 'usr-owner',
-  name: 'Gregg Harrison',
-  email: 'gregg@moovparcel.co.uk',
+  name: 'Ross Jermy',
+  email: 'ross.jermy@moovparcel.co.uk',
   role: 'Admin',
   status: 'active',
   invite_token: null,
@@ -84,8 +84,8 @@ async function removeTeamUser(userId) {
 }
 
 function getActorFromRequest(req) {
-  const name = req?.headers?.['x-actor-name'] || 'Gregg Harrison';
-  const email = req?.headers?.['x-actor-email'] || 'gregg@moovparcel.co.uk';
+  const name = req?.headers?.['x-actor-name'] || 'Ross Jermy';
+  const email = req?.headers?.['x-actor-email'] || 'ross.jermy@moovparcel.co.uk';
   return { name: String(name), email: String(email) };
 }
 
