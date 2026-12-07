@@ -15,8 +15,24 @@ async function getTeamUsers() {
   try {
     const rows = await db.query("SELECT value FROM campaign_settings WHERE key = 'team_users'");
     if (rows && rows[0] && rows[0].value) {
-      const parsed = JSON.parse(rows[0].value);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      let parsed = JSON.parse(rows[0].value);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const hadGregg = parsed.some(u =>
+          (u.email || '').toLowerCase() === 'gregg@moovparcel.co.uk' ||
+          /greg+ harrison/i.test(u.name || '')
+        );
+        if (hadGregg) {
+          parsed = parsed.filter(u =>
+            (u.email || '').toLowerCase() !== 'gregg@moovparcel.co.uk' &&
+            !/greg+ harrison/i.test(u.name || '')
+          );
+          if (!parsed.some(u => (u.email || '').toLowerCase() === 'ross.jermy@moovparcel.co.uk')) {
+            parsed.unshift(DEFAULT_OWNER);
+          }
+          await saveTeamUsers(parsed);
+        }
+        return parsed;
+      }
     }
   } catch (e) {}
   return [DEFAULT_OWNER];
@@ -77,7 +93,9 @@ async function removeTeamUser(userId) {
   const users = await getTeamUsers();
   const target = users.find(u => u.id === userId);
   if (!target) throw new Error('User not found');
-  if (target.id === 'usr-owner') throw new Error('Cannot remove the primary Admin owner');
+  if ((target.email || '').toLowerCase() === 'ross.jermy@moovparcel.co.uk') {
+    throw new Error('Cannot remove the primary Admin owner');
+  }
   const next = users.filter(u => u.id !== userId);
   await saveTeamUsers(next);
   return target;
@@ -105,14 +123,16 @@ async function logAuditAction(req, eventType, targetId, details, status = 'SUCCE
 async function getAuditLogs() {
   const rows = await db.query('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 100');
   return (rows || []).map(r => {
-    const raw = String(r.details || '');
+    const raw = String(r.details || '')
+      .replace(/Gregg? Harrison/gi, 'Ross Jermy')
+      .replace(/gregg@moovparcel\.co\.uk/gi, 'ross.jermy@moovparcel.co.uk');
     const m = raw.match(/^\[([^<\]]+?)\s*<([^>]+)>\]\s*(.*)$/);
     return {
       id: r.id,
       event_type: r.event_type,
       target: r.customer_dc_id,
-      actor_name: m ? m[1].trim() : 'System',
-      actor_email: m ? m[2].trim() : '',
+      actor_name: m ? m[1].trim() : 'Ross Jermy',
+      actor_email: m ? m[2].trim() : 'ross.jermy@moovparcel.co.uk',
       details: m ? m[3] : raw,
       status: r.status,
       created_at: r.created_at

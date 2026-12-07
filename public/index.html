@@ -4823,7 +4823,7 @@
         const raw = localStorage.getItem('moov_active_user');
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.email !== 'gregg@moovparcel.co.uk') return parsed;
+          if (parsed && parsed.email !== 'gregg@moovparcel.co.uk' && !/greg+ harrison/i.test(parsed.name || '')) return parsed;
           localStorage.setItem('moov_active_user', JSON.stringify(owner));
         }
       } catch (e) {}
