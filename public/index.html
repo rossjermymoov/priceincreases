@@ -1133,7 +1133,10 @@
           </h3>
           <p class="text-xs text-indigo-200/80 mt-0.5">Customers on either the Valid Old Rate (e.g. 7.9%) or Valid New Rate (e.g. 9.5%) pass cleanly; anyone on a different rate is flagged.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="toggleSafetyLockFromFuelAudit()" id="fa-lock-toggle-btn" class="px-3.5 py-1.5 rounded-full bg-[#0F1629] hover:bg-amber-500/20 text-[#1DFB9D] border border-[#1DFB9D]/60 text-xs font-bold transition font-display">
+            Safety Lock: Locked — Unlock
+          </button>
           <button onclick="saveFuelAuditRules()" id="btn-save-fuel-audit" class="px-4 py-1.5 rounded-full bg-[#0F1629] hover:bg-[#26166F] text-white border border-[#1DFB9D]/70 text-xs font-semibold transition font-display">
             Save Rules
           </button>
@@ -1468,6 +1471,11 @@
             btnToggleLock.className = 'bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-2xs';
             btnToggleLock.innerHTML = '<span>🔓</span> Unlock System';
           }
+          const faLockBtn = document.getElementById('fa-lock-toggle-btn');
+          if (faLockBtn) {
+            faLockBtn.className = 'px-3.5 py-1.5 rounded-full bg-[#0F1629] hover:bg-amber-500/20 text-[#1DFB9D] border border-[#1DFB9D]/60 text-xs font-bold transition font-display';
+            faLockBtn.textContent = 'Safety Lock: Locked — Unlock';
+          }
           if (cardLockStatus) cardLockStatus.innerHTML = '<span class="text-emerald-600 dark:text-emerald-400 font-bold">🔒 ACTIVE (Locked)</span>';
           if (cardBtnRelease) {
             cardBtnRelease.className = 'w-full bg-slate-200 dark:bg-slate-800 text-slate-400 text-xs px-4 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 transition cursor-not-allowed';
@@ -1490,6 +1498,11 @@
           if (btnToggleLock) {
             btnToggleLock.className = 'bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm';
             btnToggleLock.innerHTML = '<span>🔒</span> Re-Lock System';
+          }
+          const faLockBtn = document.getElementById('fa-lock-toggle-btn');
+          if (faLockBtn) {
+            faLockBtn.className = 'px-3.5 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-[#080631] text-xs font-bold transition font-display';
+            faLockBtn.textContent = 'Safety Lock: UNLOCKED — Re-Lock';
           }
           if (cardLockStatus) cardLockStatus.innerHTML = '<span class="text-amber-600 dark:text-amber-400 font-bold">⚠️ UNLOCKED (Live Permitted)</span>';
           if (cardBtnRelease) {
@@ -4884,9 +4897,16 @@
       ups_express: 'UPS Express'
     };
 
+    async function toggleSafetyLockFromFuelAudit() {
+      if (typeof handleLockToggleClick === 'function') {
+        await handleLockToggleClick();
+      }
+    }
+
     async function openFuelAuditModal() {
       const modal = document.getElementById('fuel-audit-modal');
       if (modal) modal.classList.remove('hidden');
+      if (typeof loadStagingStatus === 'function') loadStagingStatus();
       try {
         const res = await fetch('/api/fuel-audit/rules');
         fuelAuditConfig = await res.json();
