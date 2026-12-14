@@ -174,11 +174,19 @@ function formatFuelPercent(pct) {
   return `${Number.isInteger(num) ? num : parseFloat(num.toFixed(2))}%`;
 }
 
+const LIVE_FUEL_CACHE = new Map(); // dcId -> { data, ts }
+const LIVE_FUEL_TTL_MS = 5 * 60 * 1000;
+
 /**
  * Read-only fetch of live fuel surcharges from Despatch Cloud Billing API
- * grouped into the 5 configured Fuel Surcharge Groups.
+ * grouped into the 5 configured Fuel Surcharge Groups (cached 5 min per customer).
  */
-async function fetchCustomerLiveFuelSurcharges(dcId) {
+async function fetchCustomerLiveFuelSurcharges(dcId, forceRefresh = false) {
+  const cached = LIVE_FUEL_CACHE.get(dcId);
+  if (!forceRefresh && cached && Date.now() - cached.ts < LIVE_FUEL_TTL_MS) {
+    return cached.data;
+  }
+
   const config = await getFuelGroupsConfig();
   let rawPrices = [];
   let apiError = null;
@@ -250,7 +258,7 @@ async function fetchCustomerLiveFuelSurcharges(dcId) {
     bucket.percent_formatted = formatFuelPercent(chosen.fuel_surcharge_percent);
   }
 
-  return {
+  const result = {
     dc_id: dcId,
     read_only: true,
     api_error: apiError,
@@ -258,6 +266,10 @@ async function fetchCustomerLiveFuelSurcharges(dcId) {
     prices: rawPrices,
     by_group: byGroup
   };
+  if (!apiError) {
+    LIVE_FUEL_CACHE.set(dcId, { data: result, ts: Date.now() });
+  }
+  return result;
 }
 
 function resolveFuelSurchargeDisplay({ carrier, liveFuelData, fuelOverridePct, defaultPctLabel }) {

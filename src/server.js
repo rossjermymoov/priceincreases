@@ -462,9 +462,11 @@ app.get('/api/rates/preview', async (req, res) => {
     const totalDiffPence = totalNewPence - totalOldPence;
     const avgPct = totalOldPence > 0 ? ((totalDiffPence / totalOldPence) * 100).toFixed(2) : '0.00';
 
-    // If viewing a specific customer or search filter, return all matching rates.
-    // If viewing all customers, return the first 500 rows for high UI responsiveness.
-    const returnedRates = (customerDcId || search) ? rates : rates.slice(0, 500);
+    const limitParam = req.query.limit !== undefined ? Math.max(1, Number(req.query.limit)) : null;
+    const offsetParam = req.query.offset !== undefined ? Math.max(0, Number(req.query.offset)) : 0;
+    const returnedRates = limitParam !== null
+      ? rates.slice(offsetParam, offsetParam + limitParam)
+      : ((customerDcId || search) ? rates : rates.slice(0, 500));
 
     res.json({
       summary: {
@@ -478,6 +480,8 @@ app.get('/api/rates/preview', async (req, res) => {
       },
       rates: returnedRates,
       totalCount: rates.length,
+      limit: limitParam,
+      offset: offsetParam,
       returnedCount: returnedRates.length
     });
   } catch (err) {

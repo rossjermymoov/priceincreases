@@ -841,13 +841,16 @@
         </div>
       </div>
 
-      <!-- Staged Rate Proposal Banner -->
-      <div id="modal-staging-context" class="mx-6 mt-3.5 p-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between text-xs text-indigo-700 dark:text-indigo-300">
+      <!-- Staged Rate Proposal Banner + Fast Search/Pagination -->
+      <div id="modal-staging-context" class="mx-6 mt-3.5 p-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-700 dark:text-indigo-300">
         <div class="flex items-center gap-2">
           <span class="font-black text-sm">📋</span>
           <span><strong>Staged Future Rates:</strong> Verified against Despatch Cloud Billing API. Both 1st box rates and subsequent box rates (sub_price) are adjusted.</span>
         </div>
-        <span class="badge bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300 font-bold">LIVE RATE CARD</span>
+        <div class="flex items-center gap-2">
+          <input type="text" id="modal-rate-search" placeholder="Filter service / zone..." oninput="onRateInspectorSearch()" class="bg-white dark:bg-slate-800 border border-indigo-300 dark:border-indigo-700 rounded-full px-3 py-1 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none w-48" />
+          <span class="badge bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300 font-bold">LIVE RATE CARD</span>
+        </div>
       </div>
 
       <!-- Modal Body (Table) -->
@@ -871,11 +874,18 @@
       </div>
 
       <!-- Modal Footer -->
-      <div class="px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between text-xs">
+      <div class="px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div id="modal-summary-text" class="text-slate-600 dark:text-slate-300 font-medium"></div>
-        <button onclick="closeRateInspector()" class="bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white px-4 py-2 rounded-xl font-bold transition">
-          Close
-        </button>
+        <div class="flex items-center gap-2">
+          <div id="modal-pager" class="hidden flex items-center gap-1.5">
+            <button onclick="changeRateInspectorPage(-1)" id="btn-modal-prev" class="px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 font-bold hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40">Prev</button>
+            <span id="modal-page-label" class="font-mono text-[11px] text-slate-500 dark:text-slate-400 px-1"></span>
+            <button onclick="changeRateInspectorPage(1)" id="btn-modal-next" class="px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 font-bold hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40">Next</button>
+          </div>
+          <button onclick="closeRateInspector()" class="bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white px-4 py-2 rounded-xl font-bold transition">
+            Close
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2493,20 +2503,69 @@
     let currentInspectorDcId = null;
     let currentInspectorCustName = null;
 
+    let inspectorOffset = 0;
+    const INSPECTOR_LIMIT = 200;
+    let inspectorTotalCount = 0;
+    let inspectorSearchTimer = null;
+
+    function onRateInspectorSearch() {
+      clearTimeout(inspectorSearchTimer);
+      inspectorSearchTimer = setTimeout(() => {
+        inspectorOffset = 0;
+        fetchAndRenderRateInspector();
+      }, 220);
+    }
+
+    function changeRateInspectorPage(dir) {
+      const next = inspectorOffset + dir * INSPECTOR_LIMIT;
+      if (next < 0 || next >= inspectorTotalCount) return;
+      inspectorOffset = next;
+      fetchAndRenderRateInspector();
+    }
+
     async function openRateInspector(dcId, name) {
       currentInspectorDcId = dcId;
       currentInspectorCustName = name;
-      const modal = document.getElementById('rate-modal');
-      const tbody = document.getElementById('modal-table-body');
+      inspectorOffset = 0;
+      const searchEl = document.getElementById('modal-rate-search');
+      if (searchEl) searchEl.value = '';
       document.getElementById('modal-cust-name').innerText = name || dcId;
       document.getElementById('modal-cust-meta').innerText = `Customer DCID: ${dcId} • Live Rate Card & Increase Breakdown (1st & Subsequent Box Rates)`;
-      tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400 font-sans">Calculating customer rates...</td></tr>';
-      modal.classList.remove('hidden');
+      document.getElementById('rate-modal').classList.remove('hidden');
+      await fetchAndRenderRateInspector();
+    }
+
+    async function fetchAndRenderRateInspector() {
+      const dcId = currentInspectorDcId;
+      const tbody = document.getElementById('modal-table-body');
+      const search = document.getElementById('modal-rate-search')?.value || '';
+      tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400 font-sans">Loading rates...</td></tr>';
 
       try {
-        const res = await fetch(`/api/rates/preview?customer_dc_id=${encodeURIComponent(dcId)}`);
+        const qs = new URLSearchParams({
+          customer_dc_id: dcId,
+          limit: String(INSPECTOR_LIMIT),
+          offset: String(inspectorOffset)
+        });
+        if (search.trim()) qs.set('search', search.trim());
+
+        const res = await fetch(`/api/rates/preview?${qs.toString()}`);
         const data = await res.json();
         const rates = data.rates || [];
+        inspectorTotalCount = Number(data.totalCount || rates.length);
+
+        const pager = document.getElementById('modal-pager');
+        if (pager) {
+          pager.classList.toggle('hidden', inspectorTotalCount <= INSPECTOR_LIMIT);
+          const start = inspectorTotalCount === 0 ? 0 : inspectorOffset + 1;
+          const end = Math.min(inspectorOffset + rates.length, inspectorTotalCount);
+          const lbl = document.getElementById('modal-page-label');
+          if (lbl) lbl.textContent = `${start}-${end} of ${inspectorTotalCount.toLocaleString()}`;
+          const prevBtn = document.getElementById('btn-modal-prev');
+          const nextBtn = document.getElementById('btn-modal-next');
+          if (prevBtn) prevBtn.disabled = inspectorOffset <= 0;
+          if (nextBtn) nextBtn.disabled = inspectorOffset + INSPECTOR_LIMIT >= inspectorTotalCount;
+        }
 
         if (rates.length === 0) {
           tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400 font-sans">No rate cards configured for this customer.</td></tr>';
@@ -2565,11 +2624,10 @@
         `;
         }).join('');
 
-        const subRatesCount = rates.filter(r => r.old_sub_price !== null && r.old_sub_price !== undefined && Number(r.old_sub_price) > 0).length;
         document.getElementById('modal-summary-text').innerHTML = `
-          <span>Total Rates: <strong>${rates.length}</strong> (${subRatesCount} with secondary box rates)</span>
+          <span>Total Matching Rates: <strong>${inspectorTotalCount.toLocaleString()}</strong></span>
           <span class="mx-2">•</span>
-          <span>1st Box: <strong>£${data.summary?.totalOldCost}</strong> → <strong>£${data.summary?.totalNewCost}</strong> (+£${data.summary?.totalDifference})</span>
+          <span>1st Box Sum: <strong>£${data.summary?.totalOldCost}</strong> → <strong>£${data.summary?.totalNewCost}</strong> (+£${data.summary?.totalDifference})</span>
         `;
       } catch (e) {
         tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-red-500 font-sans">Failed to load rates: ${e.message}</td></tr>`;
